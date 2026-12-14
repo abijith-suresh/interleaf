@@ -15,7 +15,7 @@ jobs:
     name: cleanup
     permissions:
       pull-requests: read
-    uses: abijith-suresh/workflows/.github/workflows/vercel-preview-cleanup.yml@c299f85c6c0c73fff9b2a1e420484f5bdb482ff1 # v0.9.0
+    uses: abijith-suresh/workflows/.github/workflows/vercel-preview-cleanup.yml@17bb343baf493ec40eebfa542a83e929affd5d1d # v0.10.0
     with:
       vercel-project: interleaf
       vercel-scope: abijiths-projects-1
