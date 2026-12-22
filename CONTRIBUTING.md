@@ -34,7 +34,7 @@ Git hooks run on your machine:
 - `commit-msg` checks the message with commitlint.
 - `pre-push` runs `bun run verify`.
 
-On every pull request, CI runs `verify`, the browser tests in Chromium, Firefox and WebKit, a dependency review, and a PR title check. When qpdf files change, it also rebuilds the qpdf WebAssembly module. The `gate` check must pass before merge.
+On every pull request, CI runs `verify`, the browser tests in Chromium, Firefox and WebKit, a dependency review, a PR title check, and a rebuild and browser test of the qpdf WebAssembly module. The `gate` check must pass before merge.
 
 `bun run build:qpdf-wasm` needs Emscripten. You only need it if you change the qpdf build in `tools/qpdf-wasm`.
 
