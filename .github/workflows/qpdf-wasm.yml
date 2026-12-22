@@ -8,47 +8,10 @@ permissions:
   contents: read
 
 jobs:
-  scope:
-    name: qpdf-scope
-    runs-on: ubuntu-24.04
-    outputs:
-      relevant: ${{ steps.scope.outputs.relevant }}
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Check whether qpdf changed
-        id: scope
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          EVENT_NAME: ${{ github.event_name }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          if [[ "$EVENT_NAME" != "pull_request" ]]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          changed_files="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")" || {
-            echo "Could not determine the pull request diff."
-            exit 1
-          }
-
-          if printf '%s\n' "$changed_files" | grep -Eq '^(\.github/workflows/(ci|qpdf-wasm)\.yml|package\.json|bun\.lock|public/qpdf/|src/services/(pdf-compression-service|pdf-runtime|pdf-service|qpdf-processing)\.ts|tools/qpdf-wasm/)'; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-          fi
-
   build:
     name: build-qpdf-wasm
-    if: needs.scope.outputs.relevant == 'true'
-    needs: scope
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: emscripten/emsdk:3.1.72
 
     steps:
@@ -84,9 +47,9 @@ jobs:
 
   browser-smoke:
     name: browser-smoke
-    if: needs.scope.outputs.relevant == 'true'
-    needs: [scope, build]
+    needs: build
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
 
     steps:
       - name: Check out repository
