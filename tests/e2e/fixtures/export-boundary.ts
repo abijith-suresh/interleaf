@@ -24,6 +24,7 @@ import { drawPageAdditions } from "../../../src/services/pdf-additions";
 import { PDFOperationsService } from "../../../src/services/pdf-operations-service";
 import { PDFService } from "../../../src/services/pdf-service";
 import { type PageState, PDFProcessingError } from "../../../src/types/interfaces";
+import { withoutRenderSlices } from "./render-slices";
 
 GlobalWorkerOptions.workerSrc = worker;
 function file(bytes: Uint8Array) {
@@ -84,7 +85,9 @@ async function reopenWithPDFjs(bytes: Uint8Array, evidence?: RenderEvidence) {
       canvas.height = viewport.height;
       const context = canvas.getContext("2d", { willReadFrequently: true });
       if (!context) throw Error("No canvas context");
-      await page.render({ canvas, canvasContext: context, viewport }).promise;
+      await withoutRenderSlices(
+        () => page.render({ canvas, canvasContext: context, viewport }).promise
+      );
       const annotations = (await page.getAnnotations()).map((a) => ({
         name: a.fieldName,
         type: a.fieldType,

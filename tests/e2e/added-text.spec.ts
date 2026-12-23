@@ -401,8 +401,9 @@ for (const [width, height] of [
     expect(measurements.overflow).toBe(false);
     expect(measurements.stageHeight).toBeGreaterThan(50);
     for (const control of measurements.controls) {
-      expect(control.width).toBeGreaterThanOrEqual(44);
-      expect(control.height).toBeGreaterThanOrEqual(44);
+      // Firefox bounding boxes can report 44px as 43.999992px.
+      expect(Number(control.width.toFixed(4))).toBeGreaterThanOrEqual(44);
+      expect(Number(control.height.toFixed(4))).toBeGreaterThanOrEqual(44);
     }
   });
 }

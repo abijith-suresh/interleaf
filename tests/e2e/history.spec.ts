@@ -426,8 +426,9 @@ for (const viewport of [
       await expect(control).toBeVisible();
       const box = await control.boundingBox();
       if (!box) throw new Error("Missing empty workspace control");
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.height).toBeGreaterThanOrEqual(44);
+      // Firefox bounding boxes can report 44px as 43.999992px.
+      expect(Number(box.width.toFixed(4))).toBeGreaterThanOrEqual(44);
+      expect(Number(box.height.toFixed(4))).toBeGreaterThanOrEqual(44);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
     }
