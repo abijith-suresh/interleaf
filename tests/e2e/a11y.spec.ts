@@ -1,8 +1,16 @@
 import { expect, test } from "@playwright/test";
+import { PDFDocument } from "pdf-lib";
 import { blankPdf, encryptedFixture } from "./fixtures/files";
 
 async function source(name: string) {
   return blankPdf(name, [{ width: 400, height: 600 }]);
+}
+
+async function singleFieldForm(name: string) {
+  const pdf = await PDFDocument.create();
+  const sheet = pdf.addPage([400, 600]);
+  pdf.getForm().createTextField("name").addToPage(sheet, { x: 40, y: 400, width: 200, height: 24 });
+  return { name, mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) };
 }
 
 test("the mobile menu closes on Escape, outside click, and link navigation", async ({ page }) => {
@@ -132,19 +140,22 @@ for (const width of [375, 320]) {
   test(`phone view labels and Document header remain usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await page.goto("/app");
-    await page.getByTestId("editor-upload-input").setInputFiles(await source("form.pdf"));
+    await page.getByTestId("editor-upload-input").setInputFiles(await singleFieldForm("form.pdf"));
     for (const name of ["Pages", "Document"]) {
       const button = page.getByRole("button", { name, exact: true });
       await expect(button.locator(".editor-view-label")).toBeVisible();
       await expect(button).toHaveAccessibleName(name);
       const box = await button.boundingBox();
-      expect(box?.height).toBeGreaterThanOrEqual(44);
-      expect(box?.width).toBeGreaterThanOrEqual(44);
+      if (!box) throw new Error(`Missing ${name} button`);
+      // Firefox bounding boxes can report 44px as 43.999992px.
+      expect(Number(box.height.toFixed(4))).toBeGreaterThanOrEqual(44);
+      expect(Number(box.width.toFixed(4))).toBeGreaterThanOrEqual(44);
     }
     await expect(page.getByTestId("editor-download-menu-button")).toHaveAccessibleName(
       "Download options"
     );
     await page.getByRole("button", { name: "Document", exact: true }).click();
+    await expect(page.getByTestId("editor-page-field-count")).toHaveText("1 field");
     await expect
       .poll(async () => {
         const header = await page.locator(".editor-review-header").boundingBox();

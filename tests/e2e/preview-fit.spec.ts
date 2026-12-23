@@ -110,6 +110,52 @@ async function expectFittedPage(page: Page, width: number, height: number, budge
   return allocation;
 }
 
+async function watchRenderCycle(page: Page) {
+  const stage = page.locator(".editor-review-stage");
+  await stage.evaluate((element) => {
+    const win = window as typeof window & {
+      __previewFitObserver?: MutationObserver;
+      __previewFitStates?: string[];
+    };
+    win.__previewFitObserver?.disconnect();
+    const states: string[] = [];
+    win.__previewFitStates = states;
+    const observer = new MutationObserver(() => {
+      const state = element.getAttribute("data-render-state");
+      if (state && states.at(-1) !== state) states.push(state);
+    });
+    observer.observe(element, { attributes: true, attributeFilter: ["data-render-state"] });
+    win.__previewFitObserver = observer;
+  });
+  return {
+    async waitForLoadingThenReady() {
+      try {
+        await expect
+          .poll(() =>
+            page.evaluate(() => {
+              const states =
+                (window as typeof window & { __previewFitStates?: string[] }).__previewFitStates ??
+                [];
+              const loadingIndex = states.indexOf("loading");
+              return loadingIndex !== -1 && states.indexOf("ready", loadingIndex + 1) !== -1;
+            })
+          )
+          .toBe(true);
+      } finally {
+        await page.evaluate(() => {
+          const win = window as typeof window & {
+            __previewFitObserver?: MutationObserver;
+            __previewFitStates?: string[];
+          };
+          win.__previewFitObserver?.disconnect();
+          delete win.__previewFitObserver;
+          delete win.__previewFitStates;
+        });
+      }
+    },
+  };
+}
+
 for (const scenario of [
   { name: "desktop", viewport: { width: 3000, height: 2600 }, coarse: false, budget: 16_000_000 },
   {
@@ -152,15 +198,29 @@ for (const scenario of [
       );
 
       // Asymmetric fractional padding must be honored, including at an unchanged
-      // outer size. Trigger the same resize path used by viewport changes.
+      // outer size. Use a small viewport so the redraw finishes quickly, and wait
+      // for loading -> ready so the 80 ms resize debounce cannot let a stale frame pass.
+      const smallViewportRedraw = await watchRenderCycle(page);
+      await page.setViewportSize({ width: 844, height: 390 });
+      await smallViewportRedraw.waitForLoadingThenReady();
+      const beforePadding = await expectFittedPage(page, 20000, 20000, scenario.budget);
+
+      const paddingRedraw = await watchRenderCycle(page);
       await page.locator(".editor-review-stage").evaluate((stage) => {
         (stage as HTMLElement).style.padding = "11.5px 27px 19.25px 13px";
         window.dispatchEvent(new Event("resize"));
       });
-      await expectFittedPage(page, 20000, 20000, scenario.budget);
+      await paddingRedraw.waitForLoadingThenReady();
+      const padded = await expectFittedPage(page, 20000, 20000, scenario.budget);
+      expect(padded.cssWidth).not.toBeCloseTo(beforePadding.cssWidth, 0);
+
+      const restoreRedraw = await watchRenderCycle(page);
       await page.locator(".editor-review-stage").evaluate((stage) => {
         (stage as HTMLElement).style.removeProperty("padding");
+        window.dispatchEvent(new Event("resize"));
       });
+      await restoreRedraw.waitForLoadingThenReady();
+      await expectFittedPage(page, 20000, 20000, scenario.budget);
 
       for (const viewport of [
         { width: 320, height: 480 },
