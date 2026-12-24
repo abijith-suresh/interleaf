@@ -33,7 +33,7 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@astrojs/solid-js": "^7.1.6",
+    "@astrojs/solid-js": "^8.0.0",
     "astro": "^7.4.13",
     "effect": "4.1.6",
     "fflate": "^0.8.3",
