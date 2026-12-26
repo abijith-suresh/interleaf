@@ -110,9 +110,10 @@ async function expectFittedPage(page: Page, width: number, height: number, budge
   return allocation;
 }
 
-async function watchRenderCycle(page: Page) {
+/** Records render states. Given a padding, applies it in the same turn, so an earlier redraw cannot be mistaken for its redraw. */
+async function watchRenderCycle(page: Page, padding?: string) {
   const stage = page.locator(".editor-review-stage");
-  await stage.evaluate((element) => {
+  await stage.evaluate((element, padding) => {
     const win = window as typeof window & {
       __previewFitObserver?: MutationObserver;
       __previewFitStates?: string[];
@@ -126,7 +127,10 @@ async function watchRenderCycle(page: Page) {
     });
     observer.observe(element, { attributes: true, attributeFilter: ["data-render-state"] });
     win.__previewFitObserver = observer;
-  });
+    if (padding === undefined) return;
+    (element as HTMLElement).style.padding = padding;
+    window.dispatchEvent(new Event("resize"));
+  }, padding);
   return {
     async waitForLoadingThenReady() {
       try {
@@ -157,16 +161,24 @@ async function watchRenderCycle(page: Page) {
 }
 
 for (const scenario of [
-  { name: "desktop", viewport: { width: 3000, height: 2600 }, coarse: false, budget: 16_000_000 },
+  {
+    name: "desktop",
+    viewport: { width: 3000, height: 2600 },
+    paddingViewport: { width: 844, height: 390 },
+    coarse: false,
+    budget: 16_000_000,
+  },
   {
     name: "coarse pointer",
     viewport: { width: 1800, height: 1600 },
+    paddingViewport: { width: 844, height: 390 },
     coarse: true,
     budget: 4_000_000,
   },
   {
     name: "mobile fine pointer",
     viewport: { width: 390, height: 844 },
+    paddingViewport: { width: 390, height: 800 },
     coarse: false,
     budget: 4_000_000,
   },
@@ -200,25 +212,19 @@ for (const scenario of [
       // Asymmetric fractional padding must be honored, including at an unchanged
       // outer size. Use a small viewport so the redraw finishes quickly, and wait
       // for loading -> ready so the 80 ms resize debounce cannot let a stale frame pass.
+      // Height limits the page in the landscape viewports and width in the portrait one,
+      // so both the vertical and the horizontal padding are checked.
       const smallViewportRedraw = await watchRenderCycle(page);
-      await page.setViewportSize({ width: 844, height: 390 });
+      await page.setViewportSize(scenario.paddingViewport);
       await smallViewportRedraw.waitForLoadingThenReady();
       const beforePadding = await expectFittedPage(page, 20000, 20000, scenario.budget);
 
-      const paddingRedraw = await watchRenderCycle(page);
-      await page.locator(".editor-review-stage").evaluate((stage) => {
-        (stage as HTMLElement).style.padding = "11.5px 27px 19.25px 13px";
-        window.dispatchEvent(new Event("resize"));
-      });
+      const paddingRedraw = await watchRenderCycle(page, "11.5px 27px 19.25px 13px");
       await paddingRedraw.waitForLoadingThenReady();
       const padded = await expectFittedPage(page, 20000, 20000, scenario.budget);
       expect(padded.cssWidth).not.toBeCloseTo(beforePadding.cssWidth, 0);
 
-      const restoreRedraw = await watchRenderCycle(page);
-      await page.locator(".editor-review-stage").evaluate((stage) => {
-        (stage as HTMLElement).style.removeProperty("padding");
-        window.dispatchEvent(new Event("resize"));
-      });
+      const restoreRedraw = await watchRenderCycle(page, "");
       await restoreRedraw.waitForLoadingThenReady();
       await expectFittedPage(page, 20000, 20000, scenario.budget);
 
