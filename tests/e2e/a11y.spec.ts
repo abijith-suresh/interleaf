@@ -155,7 +155,9 @@ for (const width of [375, 320]) {
       "Download options"
     );
     await page.getByRole("button", { name: "Document", exact: true }).click();
-    await expect(page.getByTestId("editor-page-field-count")).toHaveText("1 field");
+    const fieldCount = page.getByTestId("editor-page-field-count");
+    await expect(fieldCount).toBeVisible();
+    await expect(fieldCount).toHaveText("1 field");
     await expect
       .poll(async () => {
         const header = await page.locator(".editor-review-header").boundingBox();
