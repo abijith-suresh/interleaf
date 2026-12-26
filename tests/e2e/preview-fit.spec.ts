@@ -24,78 +24,99 @@ async function expectFittedPage(page: Page, width: number, height: number, budge
   let allocation: { width: number; height: number; cssWidth: number } | undefined;
   // A queued resize can start between separate readiness and canvas reads.
   // Check the complete rendered frame in one browser turn, including its pixels.
+  // The bitmap size tells a frame drawn for the current layout from an earlier one
+  // that is only stretched to fit until the redraw finishes.
+  // Large pages can take several seconds to redraw on a busy machine.
   await expect
-    .poll(async () => {
-      const snapshot = await stage.evaluate(
-        (element, expected) => {
-          const canvas = element.querySelector("canvas");
-          if (!canvas) throw new Error("Missing review canvas");
-          const bounds = canvas.getBoundingClientRect();
-          const stageBounds = element.getBoundingClientRect();
-          const style = getComputedStyle(element);
-          const availableWidth =
-            element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-          const availableHeight =
-            element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-          const scale = Math.min(
-            1.5,
-            availableWidth / expected.width,
-            availableHeight / expected.height
-          );
-          const center = canvas
-            .getContext("2d")
-            ?.getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1).data;
-          const allocation = {
-            state: element.getAttribute("data-render-state"),
-            width: canvas.width,
-            height: canvas.height,
-            cssWidth: bounds.width,
-            cssHeight: bounds.height,
-            fitError: Math.max(
-              Math.abs(bounds.width - expected.width * scale),
-              Math.abs(bounds.height - expected.height * scale)
-            ),
-            left: bounds.left - stageBounds.left - parseFloat(style.paddingLeft),
-            right: stageBounds.right - parseFloat(style.paddingRight) - bounds.right,
-            top: bounds.top - stageBounds.top - parseFloat(style.paddingTop),
-            bottom: stageBounds.bottom - parseFloat(style.paddingBottom) - bounds.bottom,
-            overflowX: element.scrollWidth - element.clientWidth,
-            overflowY: element.scrollHeight - element.clientHeight,
-            center: center ? Array.from(center) : [],
-          };
-          return {
-            allocation,
-            checks: {
-              ready: allocation.state === "ready",
-              fitted: allocation.fitError < 1,
-              positiveBitmap: allocation.width > 0 && allocation.height > 0,
-              withinBudget: allocation.width * allocation.height <= expected.budget,
-              aspectRatio:
-                Math.abs(
-                  allocation.cssWidth / allocation.cssHeight - expected.width / expected.height
-                ) < 0.05,
-              withinBounds: [
-                allocation.left,
-                allocation.right,
-                allocation.top,
-                allocation.bottom,
-              ].every((distance) => distance >= -1),
-              noOverflow: allocation.overflowX <= 1 && allocation.overflowY <= 1,
-              redPixel: allocation.center[0] > 180,
-              greenPixel: allocation.center[1] < 80,
-              opaquePixel: allocation.center[3] === 255,
-            },
-          };
-        },
-        { width, height, budget }
-      );
-      allocation = snapshot.allocation;
-      return snapshot;
-    })
+    .poll(
+      async () => {
+        const snapshot = await stage.evaluate(
+          (element, expected) => {
+            const canvas = element.querySelector("canvas");
+            if (!canvas) throw new Error("Missing review canvas");
+            const bounds = canvas.getBoundingClientRect();
+            const stageBounds = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            const availableWidth =
+              element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            const availableHeight =
+              element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+            const scale = Math.min(
+              1.5,
+              availableWidth / expected.width,
+              availableHeight / expected.height
+            );
+            const bitmapScale = Math.min(
+              scale * window.devicePixelRatio,
+              Math.sqrt(expected.budget / (expected.width * expected.height))
+            );
+            const center = canvas
+              .getContext("2d")
+              ?.getImageData(
+                Math.floor(canvas.width / 2),
+                Math.floor(canvas.height / 2),
+                1,
+                1
+              ).data;
+            const allocation = {
+              state: element.getAttribute("data-render-state"),
+              width: canvas.width,
+              height: canvas.height,
+              cssWidth: bounds.width,
+              cssHeight: bounds.height,
+              fitError: Math.max(
+                Math.abs(bounds.width - expected.width * scale),
+                Math.abs(bounds.height - expected.height * scale)
+              ),
+              bitmapError: Math.max(
+                Math.abs(canvas.width - expected.width * bitmapScale),
+                Math.abs(canvas.height - expected.height * bitmapScale)
+              ),
+              left: bounds.left - stageBounds.left - parseFloat(style.paddingLeft),
+              right: stageBounds.right - parseFloat(style.paddingRight) - bounds.right,
+              top: bounds.top - stageBounds.top - parseFloat(style.paddingTop),
+              bottom: stageBounds.bottom - parseFloat(style.paddingBottom) - bounds.bottom,
+              overflowX: element.scrollWidth - element.clientWidth,
+              overflowY: element.scrollHeight - element.clientHeight,
+              center: center ? Array.from(center) : [],
+            };
+            return {
+              allocation,
+              checks: {
+                ready: allocation.state === "ready",
+                fitted: allocation.fitError < 1,
+                currentBitmap: allocation.bitmapError < 2,
+                positiveBitmap: allocation.width > 0 && allocation.height > 0,
+                withinBudget: allocation.width * allocation.height <= expected.budget,
+                aspectRatio:
+                  Math.abs(
+                    allocation.cssWidth / allocation.cssHeight - expected.width / expected.height
+                  ) < 0.05,
+                withinBounds: [
+                  allocation.left,
+                  allocation.right,
+                  allocation.top,
+                  allocation.bottom,
+                ].every((distance) => distance >= -1),
+                noOverflow: allocation.overflowX <= 1 && allocation.overflowY <= 1,
+                redPixel: allocation.center[0] > 180,
+                greenPixel: allocation.center[1] < 80,
+                opaquePixel: allocation.center[3] === 255,
+              },
+            };
+          },
+          { width, height, budget }
+        );
+        allocation = snapshot.allocation;
+        return snapshot;
+      },
+      { timeout: 10_000 }
+    )
     .toMatchObject({
       checks: {
         ready: true,
         fitted: true,
+        currentBitmap: true,
         positiveBitmap: true,
         withinBudget: true,
         aspectRatio: true,
@@ -110,54 +131,11 @@ async function expectFittedPage(page: Page, width: number, height: number, budge
   return allocation;
 }
 
-/** Records render states. Given a padding, applies it in the same turn, so an earlier redraw cannot be mistaken for its redraw. */
-async function watchRenderCycle(page: Page, padding?: string) {
-  const stage = page.locator(".editor-review-stage");
-  await stage.evaluate((element, padding) => {
-    const win = window as typeof window & {
-      __previewFitObserver?: MutationObserver;
-      __previewFitStates?: string[];
-    };
-    win.__previewFitObserver?.disconnect();
-    const states: string[] = [];
-    win.__previewFitStates = states;
-    const observer = new MutationObserver(() => {
-      const state = element.getAttribute("data-render-state");
-      if (state && states.at(-1) !== state) states.push(state);
-    });
-    observer.observe(element, { attributes: true, attributeFilter: ["data-render-state"] });
-    win.__previewFitObserver = observer;
-    if (padding === undefined) return;
-    (element as HTMLElement).style.padding = padding;
+async function setStagePadding(page: Page, padding: string) {
+  await page.locator(".editor-review-stage").evaluate((stage, padding) => {
+    (stage as HTMLElement).style.padding = padding;
     window.dispatchEvent(new Event("resize"));
   }, padding);
-  return {
-    async waitForLoadingThenReady() {
-      try {
-        await expect
-          .poll(() =>
-            page.evaluate(() => {
-              const states =
-                (window as typeof window & { __previewFitStates?: string[] }).__previewFitStates ??
-                [];
-              const loadingIndex = states.indexOf("loading");
-              return loadingIndex !== -1 && states.indexOf("ready", loadingIndex + 1) !== -1;
-            })
-          )
-          .toBe(true);
-      } finally {
-        await page.evaluate(() => {
-          const win = window as typeof window & {
-            __previewFitObserver?: MutationObserver;
-            __previewFitStates?: string[];
-          };
-          win.__previewFitObserver?.disconnect();
-          delete win.__previewFitObserver;
-          delete win.__previewFitStates;
-        });
-      }
-    },
-  };
 }
 
 for (const scenario of [
@@ -210,22 +188,14 @@ for (const scenario of [
       );
 
       // Asymmetric fractional padding must be honored, including at an unchanged
-      // outer size. Use a small viewport so the redraw finishes quickly, and wait
-      // for loading -> ready so the 80 ms resize debounce cannot let a stale frame pass.
-      // Height limits the page in the landscape viewports and width in the portrait one,
-      // so both the vertical and the horizontal padding are checked.
-      const smallViewportRedraw = await watchRenderCycle(page);
+      // outer size. Height limits the page in the landscape viewports and width in the
+      // portrait one, so both the vertical and the horizontal padding are checked.
       await page.setViewportSize(scenario.paddingViewport);
-      await smallViewportRedraw.waitForLoadingThenReady();
       const beforePadding = await expectFittedPage(page, 20000, 20000, scenario.budget);
-
-      const paddingRedraw = await watchRenderCycle(page, "11.5px 27px 19.25px 13px");
-      await paddingRedraw.waitForLoadingThenReady();
+      await setStagePadding(page, "11.5px 27px 19.25px 13px");
       const padded = await expectFittedPage(page, 20000, 20000, scenario.budget);
       expect(padded.cssWidth).not.toBeCloseTo(beforePadding.cssWidth, 0);
-
-      const restoreRedraw = await watchRenderCycle(page, "");
-      await restoreRedraw.waitForLoadingThenReady();
+      await setStagePadding(page, "");
       await expectFittedPage(page, 20000, 20000, scenario.budget);
 
       for (const viewport of [
