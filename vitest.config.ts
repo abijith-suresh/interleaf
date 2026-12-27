@@ -13,8 +13,8 @@ export default defineConfig({
     },
   },
   test: {
-    // Leave room for checks in other worktrees without raising small machines' defaults.
-    maxWorkers: process.env.CI || availableParallelism() <= 4 ? undefined : 4,
+    // Watch mode defaults to half the CPUs. Only cap workers when that leaves at least four.
+    maxWorkers: process.env.CI || availableParallelism() < 8 ? undefined : 4,
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
