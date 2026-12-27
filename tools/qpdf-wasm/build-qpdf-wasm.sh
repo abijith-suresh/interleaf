@@ -81,7 +81,8 @@ emcmake cmake \
   -DCMAKE_EXE_LINKER_FLAGS="$PORT_FLAGS" \
   -DCMAKE_SHARED_LINKER_FLAGS="$PORT_FLAGS"
 
-cmake --build "$QPDF_BUILD_DIR" --target libqpdf --parallel
+# With Unix Makefiles, a bare --parallel lets make start an unlimited number of compilers.
+cmake --build "$QPDF_BUILD_DIR" --target libqpdf --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
 
 readonly ZLIB_LIB="${EMSCRIPTEN_SYSROOT}/lib/wasm32-emscripten/libz.a"
 readonly LIBJPEG_LIB="${EMSCRIPTEN_SYSROOT}/lib/wasm32-emscripten/libjpeg.a"
