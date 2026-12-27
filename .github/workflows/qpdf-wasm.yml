@@ -70,7 +70,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Install Chromium
-        run: ./node_modules/.bin/playwright install chromium
+        run: ./node_modules/.bin/playwright install --only-shell chromium
 
       - name: Serve smoke page
         run: |
