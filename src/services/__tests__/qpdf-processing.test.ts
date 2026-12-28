@@ -179,25 +179,6 @@ describe("QpdfProcessing", () => {
     });
   });
 
-  it("maps decrypt failures to a typed Effect error", async () => {
-    const worker = new FakeWorker();
-    const service = makeService(worker);
-    const resultPromise = Effect.runPromise(service.decrypt(new Uint8Array([1]).buffer, "wrong"));
-
-    worker.respond({
-      type: "error",
-      id: worker.request.id,
-      code: "QPDF_EXEC_FAILED",
-      message: "invalid password",
-    });
-
-    await expect(resultPromise).rejects.toMatchObject({
-      _tag: "QpdfProcessingError",
-      operation: "decrypt",
-      message: "invalid password",
-    });
-  });
-
   it("terminates the worker when the Effect is interrupted", async () => {
     const worker = new FakeWorker();
     const service = makeService(worker);

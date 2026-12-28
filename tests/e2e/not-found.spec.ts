@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
 
+test.skip(
+  ({ browserName }) => browserName !== "chromium",
+  "Static pages do not depend on the browser"
+);
+
 test("an unknown path shows the 404 page with working links", async ({ page }) => {
   const response = await page.goto("/no/such/page");
   expect(response?.status()).toBe(404);

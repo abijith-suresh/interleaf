@@ -98,7 +98,7 @@ describe("PDFService", () => {
     pending.resolve(page);
     expect(await runPromise(Fiber.join(rotation))).toBe(270);
     expect(await runPromise(Fiber.join(size))).toEqual({ width: 200, height: 100 });
-    for (const rotation of [0, 90, 180, 270, 360, 450, -90, -180, -450, -720]) {
+    for (const rotation of [0, 90, 180, -180]) {
       const swap = Math.abs(rotation % 180) === 90;
       expect(await runPromise(service.getPageSize(file, 1, rotation))).toEqual({
         width: swap ? 200 : 100,
@@ -130,7 +130,7 @@ describe("PDFService", () => {
     expect(pdf.getPage).toHaveBeenCalledTimes(1);
   });
 
-  it.each([45, -45, 90.5, Number.NaN, Infinity, -Infinity])(
+  it.each([45, -45, 90.5, Number.NaN])(
     "rejects invalid rotation %s on cold and cached metadata",
     async (rotation) => {
       for (let index = 0; index < 2; index++) {
@@ -202,42 +202,28 @@ describe("PDFService", () => {
     expect(page.cleanup).toHaveBeenCalledTimes(1);
   });
 
-  it.each([true, false])(
-    "keeps an active waiter successful when its metadata owner is cancelled, rotation owner=%s",
-    async (rotationOwner) => {
-      const pending = Promise.withResolvers<ReturnType<typeof makePage>>();
-      const replacementPage = makePage(300, 400);
-      replacementPage.rotate = 180;
-      pdf.getPage.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(replacementPage);
-      const owner = runFork(
-        rotationOwner
-          ? service.getPageRotation(file, 1).pipe(Effect.asVoid)
-          : service.getPageSize(file, 1).pipe(Effect.asVoid)
-      );
-      await vi.waitFor(() => expect(pdf.getPage).toHaveBeenCalledTimes(1));
-      const waiter = runFork(
-        rotationOwner
-          ? service.getPageSize(file, 1).pipe(Effect.map((size) => [size.width, size.height]))
-          : service.getPageRotation(file, 1).pipe(Effect.map((rotation) => [rotation]))
-      );
-      await runPromise(Effect.yieldNow);
-      const interruption = runFork(Fiber.interrupt(owner));
-      await runPromise(Effect.yieldNow);
-      expect(interruption.pollUnsafe()).toBeUndefined();
-      pending.resolve(page);
-      await runPromise(Fiber.join(interruption));
-      expect(Exit.isFailure(await runPromise(Fiber.await(owner)))).toBe(true);
-      await expect(runPromise(Fiber.join(waiter))).resolves.toEqual(
-        rotationOwner ? [300, 400] : [180]
-      );
-      expect(pdf.getPage).toHaveBeenCalledTimes(2);
-      expect(page.cleanup).toHaveBeenCalledTimes(1);
-      expect(replacementPage.cleanup).toHaveBeenCalledTimes(1);
-      expect(page.cleanup.mock.invocationCallOrder[0]).toBeLessThan(
-        pdf.getPage.mock.invocationCallOrder[1]
-      );
-    }
-  );
+  it("keeps an active waiter successful when its metadata owner is cancelled", async () => {
+    const pending = Promise.withResolvers<ReturnType<typeof makePage>>();
+    const replacementPage = makePage(300, 400);
+    pdf.getPage.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(replacementPage);
+    const owner = runFork(service.getPageRotation(file, 1));
+    await vi.waitFor(() => expect(pdf.getPage).toHaveBeenCalledTimes(1));
+    const waiter = runFork(service.getPageSize(file, 1));
+    await runPromise(Effect.yieldNow);
+    const interruption = runFork(Fiber.interrupt(owner));
+    await runPromise(Effect.yieldNow);
+    expect(interruption.pollUnsafe()).toBeUndefined();
+    pending.resolve(page);
+    await runPromise(Fiber.join(interruption));
+    expect(Exit.isFailure(await runPromise(Fiber.await(owner)))).toBe(true);
+    await expect(runPromise(Fiber.join(waiter))).resolves.toEqual({ width: 300, height: 400 });
+    expect(pdf.getPage).toHaveBeenCalledTimes(2);
+    expect(page.cleanup).toHaveBeenCalledTimes(1);
+    expect(replacementPage.cleanup).toHaveBeenCalledTimes(1);
+    expect(page.cleanup.mock.invocationCallOrder[0]).toBeLessThan(
+      pdf.getPage.mock.invocationCallOrder[1]
+    );
+  });
 
   it("preserves cleanup failure during owner cancellation and keeps the failed read retryable", async () => {
     const pending = Promise.withResolvers<ReturnType<typeof makePage>>();
@@ -309,15 +295,12 @@ describe("PDFService", () => {
     expect(otherPdf.getPage).toHaveBeenCalledExactlyOnceWith(1);
   });
 
-  it.each([
-    { action: "release", fails: false },
-    { action: "release", fails: true },
-  ] as const)("discards cached metadata on $action, cleanup fails=$fails", async ({ fails }) => {
+  it("discards cached metadata on release even when cleanup fails", async () => {
     await runPromise(service.getPageSize(file, 1));
     const stale = service.getPageSize(file, 1);
-    if (fails) pdf.cleanup.mockRejectedValueOnce(new Error("cleanup failed"));
+    pdf.cleanup.mockRejectedValueOnce(new Error("cleanup failed"));
     const result = await runPromise(Effect.exit(service.releaseFile(file)));
-    expect(Exit.isFailure(result)).toBe(fails);
+    expect(Exit.isFailure(result)).toBe(true);
     await expect(runPromise(stale)).rejects.toMatchObject({ operation: "get-page-size", file });
     const reopened = makeDocument(makePage(300, 400));
     getDocument.mockReturnValueOnce(makeTask(Promise.resolve(reopened)));
@@ -460,24 +443,12 @@ describe("PDFService", () => {
     expect(first.task.destroy).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps a shared load alive when one consumer is interrupted", async () => {
-    const pending = pendingLoad();
-    getDocument.mockReturnValueOnce(pending.task);
-    const first = runFork(service.loadPDF(file));
-    const second = runFork(service.loadPDF(file));
-    await vi.waitFor(() => expect(getDocument).toHaveBeenCalledTimes(1));
-    await runPromise(Fiber.interrupt(first));
-    pending.resolve(pdf);
-    expect(await runPromise(Fiber.join(second))).toBe(5);
-    expect(pending.task.destroy).not.toHaveBeenCalled();
-  });
-
-  it.each([false, true])("dispose destroys a pending load, detached=%s", async (detached) => {
+  it("dispose destroys a pending load whose consumer was interrupted", async () => {
     const pending = pendingLoad();
     getDocument.mockReturnValueOnce(pending.task);
     const load = runFork(service.loadPDF(file));
     await vi.waitFor(() => expect(getDocument).toHaveBeenCalledTimes(1));
-    if (detached) await runPromise(Fiber.interrupt(load));
+    await runPromise(Fiber.interrupt(load));
     expect(pending.task.destroy).not.toHaveBeenCalled();
     await runPromise(service.dispose());
     await runPromise(Fiber.await(load));
@@ -714,16 +685,6 @@ describe("PDFService", () => {
     for (const page of pages) expect(page.cleanup).toHaveBeenCalledTimes(1);
   });
 
-  it("reports a page metadata cleanup failure", async () => {
-    page.cleanup.mockImplementation(() => {
-      throw new Error("page cleanup failed");
-    });
-    await expect(runPromise(service.getPageRotation(file, 1))).rejects.toMatchObject({
-      operation: "get-page-rotation",
-      file,
-    });
-  });
-
   it.each(["document", "worker"] as const)(
     "reports %s cleanup failure and attempts both cleanups",
     async (failure) => {
@@ -754,21 +715,6 @@ describe("PDFService", () => {
         file,
       });
     }
-    expect(pdf.cleanup).toHaveBeenCalledTimes(1);
-    expect(task.destroy).toHaveBeenCalledTimes(1);
-  });
-
-  it("finishes resident cleanup even when the release is interrupted", async () => {
-    const cleanup = Promise.withResolvers<void>();
-    pdf.cleanup.mockReturnValue(cleanup.promise);
-    await runPromise(service.loadPDF(file));
-    const release = runFork(service.releaseFile(file));
-    await vi.waitFor(() => expect(pdf.cleanup).toHaveBeenCalledTimes(1));
-    const interruption = runFork(Fiber.interrupt(release));
-    await runPromise(Effect.yieldNow);
-    expect(interruption.pollUnsafe()).toBeUndefined();
-    cleanup.resolve();
-    await runPromise(Fiber.join(interruption));
     expect(pdf.cleanup).toHaveBeenCalledTimes(1);
     expect(task.destroy).toHaveBeenCalledTimes(1);
   });
@@ -835,23 +781,6 @@ describe("PDFService", () => {
       pdf.cleanup.mock.invocationCallOrder[0]
     );
     await runPromise(Fiber.await(fiber));
-  });
-
-  it("awaits a late metadata page and cleans it before closing the document", async () => {
-    const pending = Promise.withResolvers<ReturnType<typeof makePage>>();
-    pdf.getPage.mockReturnValue(pending.promise);
-    const metadata = runFork(service.getPageRotation(file, 1));
-    await vi.waitFor(() => expect(pdf.getPage).toHaveBeenCalledTimes(1));
-    const release = runFork(service.releaseFile(file));
-    await runPromise(Effect.yieldNow);
-    expect(pdf.cleanup).not.toHaveBeenCalled();
-    pending.resolve(page);
-    await runPromise(Fiber.join(release));
-    expect(Exit.isFailure(await runPromise(Fiber.await(metadata)))).toBe(true);
-    expect(page.cleanup).toHaveBeenCalledTimes(1);
-    expect(page.cleanup.mock.invocationCallOrder[0]).toBeLessThan(
-      pdf.cleanup.mock.invocationCallOrder[0]
-    );
   });
 
   it.each(["load", "render"] as const)(

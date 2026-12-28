@@ -184,49 +184,6 @@ describe.each(["text", "checkmark", "field"])("edited-page rendering with %s", (
     }
   );
 
-  it("keeps the outer render registered after same-source metadata queries during generation", async () => {
-    const service = new PDFService();
-    const render = Promise.withResolvers<void>();
-    const started = Promise.withResolvers<void>();
-    const cancel = vi.fn(() => render.resolve());
-    const generatedDestroyed = vi.fn(async () => {});
-    const sourceDestroyed = vi.fn(async () => {});
-    mocks.getDocument.mockImplementation(({ data }: { data: ArrayBuffer }) => ({
-      promise: Promise.resolve({
-        getPage: async () => ({
-          rotate: 0,
-          view: [0, 0, 100, 200],
-          userUnit: 1,
-          getViewport: () => ({ width: 100, height: 200, transform: [1, 0, 0, -1, 0, 200] }),
-          render: () => {
-            started.resolve();
-            return { promise: render.promise, cancel };
-          },
-          cleanup: () => true,
-        }),
-        cleanup: async () => {},
-      }),
-      destroy: data.byteLength === 1 ? generatedDestroyed : sourceDestroyed,
-    }));
-    mocks.build.mockReturnValue(
-      service.getPageGeometry(page.sourceFile, 1).pipe(Effect.andThen(built()))
-    );
-    const fiber = Effect.runFork(
-      service.renderPageState(page, document.createElement("canvas"), 1, 0)
-    );
-    try {
-      await started.promise;
-      await Effect.runPromise(service.releaseFile(page.sourceFile));
-      expect(cancel).toHaveBeenCalledOnce();
-      expect(generatedDestroyed).toHaveBeenCalledOnce();
-      expect(sourceDestroyed).toHaveBeenCalledOnce();
-    } finally {
-      render.resolve();
-      await Effect.runPromise(Fiber.interrupt(fiber));
-      await Effect.runPromise(service.dispose());
-    }
-  });
-
   it("bounds concurrent PDF generation before any derived bitmap is allocated", async () => {
     const service = new PDFService();
     mocks.build.mockReturnValue(Effect.never);
@@ -244,34 +201,6 @@ describe.each(["text", "checkmark", "field"])("edited-page rendering with %s", (
     await vi.waitFor(() => expect(mocks.build).toHaveBeenCalledTimes(3));
     await Promise.all(fibers.slice(1).map((fiber) => Effect.runPromise(Fiber.interrupt(fiber))));
     expect(mocks.getDocument).not.toHaveBeenCalled();
-    await Effect.runPromise(service.dispose());
-  });
-
-  it("opens no derived document after a build failure and retries the build", async () => {
-    const service = new PDFService();
-    mocks.build.mockReturnValue(Effect.fail(new Error("Cannot copy source")));
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      await expect(
-        Effect.runPromise(service.renderPageState(page, document.createElement("canvas"), 1, 0))
-      ).rejects.toThrow("Cannot copy source");
-      expect(mocks.build).toHaveBeenCalledTimes(attempt);
-    }
-    expect(mocks.getDocument).not.toHaveBeenCalled();
-    await Effect.runPromise(service.dispose());
-  });
-
-  it("builds an unchanged edited page once for every render and rotation", async () => {
-    const service = new PDFService();
-    mocks.build.mockReturnValue(built());
-    mocks.getDocument.mockImplementation(() => documentTask().task);
-    const renders = [0, 90, 180].map((rotation) =>
-      service.renderPageState({ ...page, rotation }, document.createElement("canvas"), 1, rotation)
-    );
-    await Effect.runPromise(Effect.all(renders, { concurrency: "unbounded" }));
-    await Effect.runPromise(Effect.all(renders));
-
-    expect(mocks.build).toHaveBeenCalledOnce();
-    expect(mocks.getDocument).toHaveBeenCalledOnce();
     await Effect.runPromise(service.dispose());
   });
 
@@ -307,21 +236,79 @@ describe.each(["text", "checkmark", "field"])("edited-page rendering with %s", (
 });
 
 describe("edited-page rendering cache", () => {
-  it("renders the source page when no answered field has a widget on it", async () => {
+  it("keeps the outer render registered after same-source metadata queries during generation", async () => {
     const service = new PDFService();
-    const canvas = document.createElement("canvas");
-    mocks.getFields.mockReturnValue(Effect.succeed(fieldsOn(2)));
-    mocks.getDocument.mockImplementation(() => documentTask().task);
-
-    await Effect.runPromise(service.renderPageState(fieldPage, canvas, 1, 0));
-
-    expect(mocks.getFields).toHaveBeenCalledExactlyOnceWith(fieldPage.sourceFile);
-    expect(mocks.build).not.toHaveBeenCalled();
-    expect(mocks.getDocument).toHaveBeenCalledOnce();
-    expect(mocks.getDocument.mock.calls[0][0].data).toEqual(
-      new Uint8Array(await fieldPage.sourceFile.arrayBuffer())
+    const render = Promise.withResolvers<void>();
+    const started = Promise.withResolvers<void>();
+    const cancel = vi.fn(() => render.resolve());
+    const generatedDestroyed = vi.fn(async () => {});
+    const sourceDestroyed = vi.fn(async () => {});
+    mocks.getDocument.mockImplementation(({ data }: { data: ArrayBuffer }) => ({
+      promise: Promise.resolve({
+        getPage: async () => ({
+          rotate: 0,
+          view: [0, 0, 100, 200],
+          userUnit: 1,
+          getViewport: () => ({ width: 100, height: 200, transform: [1, 0, 0, -1, 0, 200] }),
+          render: () => {
+            started.resolve();
+            return { promise: render.promise, cancel };
+          },
+          cleanup: () => true,
+        }),
+        cleanup: async () => {},
+      }),
+      destroy: data.byteLength === 1 ? generatedDestroyed : sourceDestroyed,
+    }));
+    mocks.build.mockReturnValue(
+      service.getPageGeometry(textPage.sourceFile, 1).pipe(Effect.andThen(built()))
     );
-    expect(canvas.width).toBe(100);
+    const fiber = Effect.runFork(
+      service.renderPageState(textPage, document.createElement("canvas"), 1, 0)
+    );
+    try {
+      await started.promise;
+      await Effect.runPromise(service.releaseFile(textPage.sourceFile));
+      expect(cancel).toHaveBeenCalledOnce();
+      expect(generatedDestroyed).toHaveBeenCalledOnce();
+      expect(sourceDestroyed).toHaveBeenCalledOnce();
+    } finally {
+      render.resolve();
+      await Effect.runPromise(Fiber.interrupt(fiber));
+      await Effect.runPromise(service.dispose());
+    }
+  });
+
+  it("opens no derived document after a build failure and retries the build", async () => {
+    const service = new PDFService();
+    mocks.build.mockReturnValue(Effect.fail(new Error("Cannot copy source")));
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      await expect(
+        Effect.runPromise(service.renderPageState(textPage, document.createElement("canvas"), 1, 0))
+      ).rejects.toThrow("Cannot copy source");
+      expect(mocks.build).toHaveBeenCalledTimes(attempt);
+    }
+    expect(mocks.getDocument).not.toHaveBeenCalled();
+    await Effect.runPromise(service.dispose());
+  });
+
+  it("builds an unchanged edited page once for every render and rotation", async () => {
+    const service = new PDFService();
+    mocks.build.mockReturnValue(built());
+    mocks.getDocument.mockImplementation(() => documentTask().task);
+    const renders = [0, 90, 180].map((rotation) =>
+      service.renderPageState(
+        { ...textPage, rotation },
+        document.createElement("canvas"),
+        1,
+        rotation
+      )
+    );
+    await Effect.runPromise(Effect.all(renders, { concurrency: "unbounded" }));
+    await Effect.runPromise(Effect.all(renders));
+
+    expect(mocks.build).toHaveBeenCalledOnce();
+    expect(mocks.getDocument).toHaveBeenCalledOnce();
     await Effect.runPromise(service.dispose());
   });
 

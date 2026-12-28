@@ -1,7 +1,6 @@
 import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { measureAddedCheckmark } from "../../controllers/checkmark-geometry";
-import { offsetPDFPoint, pdfToViewport } from "../../controllers/text-geometry";
 import type { AddedCheckmark, PageGeometry } from "../../types/interfaces";
 import { drawPageAdditions } from "../pdf-additions";
 

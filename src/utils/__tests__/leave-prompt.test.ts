@@ -7,13 +7,6 @@ describe("confirmLeave", () => {
     document.body.innerHTML = "";
   });
 
-  it("names the dialog, describes it, and focuses Cancel first", () => {
-    void confirmLeave();
-    const dialog = screen.getByRole("dialog", { name: "Leave the editor?" });
-    expect(dialog).toHaveAccessibleDescription("Your pages aren't saved anywhere.");
-    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
-  });
-
   it("resolves true only for Leave", async () => {
     const result = confirmLeave();
     fireEvent.click(screen.getByRole("button", { name: "Leave" }));

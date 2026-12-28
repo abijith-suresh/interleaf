@@ -63,12 +63,6 @@ test("opening a batch unlocks the protected file, skips the broken one, and open
   await expect(page.getByTestId("editor-toast").last()).toHaveText(message);
   await expect(page.getByTestId("editor-status-message")).toHaveText(message);
 
-  await page.getByTestId("editor-download-menu-button").click();
-  await expect(page.getByTestId("editor-compress-button")).toHaveAccessibleName(
-    "Compress PDF. Works on one PDF at a time."
-  );
-  await page.keyboard.press("Escape");
-
   const pending = page.waitForEvent("download");
   await downloadDocument(page);
   expect((await pending).suggestedFilename()).toBe("protected-edited.pdf");

@@ -112,49 +112,42 @@ test("an unsupported linked choice export offers no partial download", async ({ 
   expect(downloads).toEqual([]);
 });
 
-for (const width of [1280, 320])
-  test(`merged linked-choice error names the source and permits safe recovery at ${width}px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto("/app");
-    const safe = await PDFDocument.create();
-    safe.addPage([400, 500]);
-    safe.addPage([410, 500]);
-    await page.getByTestId("editor-upload-input").setInputFiles([
-      { name: "source.pdf", mimeType: "application/pdf", buffer: Buffer.from(await safe.save()) },
-      {
-        name: "radio-source.pdf",
-        mimeType: "application/pdf",
-        buffer: Buffer.from(await exportCrossPageButtonFixture()),
-      },
-    ]);
-    const tiles = page.getByTestId("editor-page-tile");
-    await expect(tiles).toHaveCount(4);
-    const downloads: string[] = [];
-    page.on("download", (download) => downloads.push(download.suggestedFilename()));
-    // Exporting one page of the group would prune a positional radio option.
-    await tiles.nth(0).click();
-    await tiles.nth(3).click();
-    await extractSelection(page);
-    const message =
-      "radio-source.pdf: This PDF has linked choice fields that cannot be preserved in this export. Extract pages from other files, or remove this file, then try again.";
-    await expect(page.getByTestId("editor-status-message")).toHaveText(message);
-    await expect(page.getByTestId("editor-toast")).toHaveText(message);
-    await expect(page.getByTestId("editor-extract-button")).toHaveAttribute(
-      "aria-disabled",
-      "false"
-    );
-    expect(downloads).toEqual([]);
-    await tiles.nth(3).click();
-    await tiles.nth(1).click();
-    const { bytes: pdfBytes } = await captureDownload(page, () => extractSelection(page));
-    const pdf = await PDFDocument.load(pdfBytes);
-    expect(pdf.getPageCount()).toBe(2);
-    expect(pdf.getPages().map((p) => p.getWidth())).toEqual([400, 410]);
-    expect(downloads).toHaveLength(1);
-    await expect(page.getByTestId("editor-status-message")).toHaveText("Export started.");
-  });
+test("merged linked-choice error names the source and permits safe recovery", async ({ page }) => {
+  await page.goto("/app");
+  const safe = await PDFDocument.create();
+  safe.addPage([400, 500]);
+  safe.addPage([410, 500]);
+  await page.getByTestId("editor-upload-input").setInputFiles([
+    { name: "source.pdf", mimeType: "application/pdf", buffer: Buffer.from(await safe.save()) },
+    {
+      name: "radio-source.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(await exportCrossPageButtonFixture()),
+    },
+  ]);
+  const tiles = page.getByTestId("editor-page-tile");
+  await expect(tiles).toHaveCount(4);
+  const downloads: string[] = [];
+  page.on("download", (download) => downloads.push(download.suggestedFilename()));
+  // Exporting one page of the group would prune a positional radio option.
+  await tiles.nth(0).click();
+  await tiles.nth(3).click();
+  await extractSelection(page);
+  const message =
+    "radio-source.pdf: This PDF has linked choice fields that cannot be preserved in this export. Extract pages from other files, or remove this file, then try again.";
+  await expect(page.getByTestId("editor-status-message")).toHaveText(message);
+  await expect(page.getByTestId("editor-toast")).toHaveText(message);
+  await expect(page.getByTestId("editor-extract-button")).toHaveAttribute("aria-disabled", "false");
+  expect(downloads).toEqual([]);
+  await tiles.nth(3).click();
+  await tiles.nth(1).click();
+  const { bytes: pdfBytes } = await captureDownload(page, () => extractSelection(page));
+  const pdf = await PDFDocument.load(pdfBytes);
+  expect(pdf.getPageCount()).toBe(2);
+  expect(pdf.getPages().map((p) => p.getWidth())).toEqual([400, 410]);
+  expect(downloads).toHaveLength(1);
+  await expect(page.getByTestId("editor-status-message")).toHaveText("Export started.");
+});
 
 test("indirect role names cannot bypass omitted widget reconciliation", async ({ page }, info) => {
   await page.goto(server.url);

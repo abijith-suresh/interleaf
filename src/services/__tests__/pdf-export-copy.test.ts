@@ -25,7 +25,6 @@ import {
   exportPageCountFixture,
   exportPageIndexFixture,
   exportResourceNameFixture,
-  INDEX_PAGE_TEXT,
   OMITTED_ANSWER,
   OMITTED_CONTENT,
   type OptionalActionContext,

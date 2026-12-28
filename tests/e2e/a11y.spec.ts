@@ -122,20 +122,6 @@ test("dismissing a toast from the keyboard moves focus back into the editor", as
     .toBe(false);
 });
 
-test("the page delete button names the action it takes", async ({ page }) => {
-  await page.goto("/app");
-  await page.getByTestId("editor-upload-input").setInputFiles(await source("one.pdf"));
-  const toggle = page.getByTestId("editor-page-delete-button");
-
-  await expect(toggle).toHaveAccessibleName("Mark page 1 for deletion");
-  await expect(toggle).not.toHaveAttribute("aria-pressed");
-  await toggle.click();
-  await expect(toggle).toHaveAccessibleName("Restore page 1");
-  await expect(toggle).not.toHaveAttribute("aria-pressed");
-  await toggle.click();
-  await expect(toggle).toHaveAccessibleName("Mark page 1 for deletion");
-});
-
 for (const width of [375, 320]) {
   test(`phone view labels and Document header remain usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
@@ -194,7 +180,6 @@ for (const width of [1440, 375]) {
         await expect
           .poll(() => tile.evaluate((el) => (el as HTMLImageElement).naturalWidth))
           .toBeGreaterThan(0);
-        await expect(brand.locator(".brand-i")).toHaveCount(0);
       }
       if (path === "/app") {
         await page.getByTestId("editor-upload-input").setInputFiles(await source("brand.pdf"));

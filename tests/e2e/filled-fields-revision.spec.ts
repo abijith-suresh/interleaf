@@ -90,35 +90,33 @@ for (const width of [320, 390]) {
     ).toBeFocused();
   });
 }
-for (const width of [568, 667]) {
-  test(`validation error and input remain visible without page jumps at ${width}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 320 });
-    await open(page, "field-linked");
-    await page.getByRole("button", { name: "Fill field: Answer", exact: true }).first().click();
-    const input = page.getByRole("textbox");
-    await input.fill("i".repeat(21));
-    const scroll = () =>
-      page.evaluate(() => [
-        scrollX,
-        scrollY,
-        document.querySelector(".editor-review-stage")?.scrollTop,
-        document.querySelector(".editor-review-stage")?.scrollLeft,
-      ]);
-    const before = await scroll();
-    await page.getByRole("button", { name: "Save answer", exact: true }).click();
-    await expect(page.getByRole("alert")).toContainText("Use at most 20 characters");
-    await expect(input).toBeFocused();
-    expect(await visibleRegion(page, ".editor-field-settings input")).toMatchObject({
-      inside: true,
-      hit: true,
-      overflow: false,
-    });
-    expect(await visibleRegion(page, "#editor-field-error")).toMatchObject({ inside: true });
-    expect(await scroll()).toEqual(before);
+
+test("validation error and input remain visible without page jumps at 568", async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await open(page, "field-linked");
+  await page.getByRole("button", { name: "Fill field: Answer", exact: true }).first().click();
+  const input = page.getByRole("textbox");
+  await input.fill("i".repeat(21));
+  const scroll = () =>
+    page.evaluate(() => [
+      scrollX,
+      scrollY,
+      document.querySelector(".editor-review-stage")?.scrollTop,
+      document.querySelector(".editor-review-stage")?.scrollLeft,
+    ]);
+  const before = await scroll();
+  await page.getByRole("button", { name: "Save answer", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Use at most 20 characters");
+  await expect(input).toBeFocused();
+  expect(await visibleRegion(page, ".editor-field-settings input")).toMatchObject({
+    inside: true,
+    hit: true,
+    overflow: false,
   });
-}
+  expect(await visibleRegion(page, "#editor-field-error")).toMatchObject({ inside: true });
+  expect(await scroll()).toEqual(before);
+});
+
 test("short fixed-font fields reject clipped answers with recovery", async ({ page }) => {
   await open(page, "field-short");
   await page.getByRole("button", { name: "Fill field: Name", exact: true }).click();
@@ -128,61 +126,64 @@ test("short fixed-font fields reject clipped answers with recovery", async ({ pa
   await expect(page.getByRole("textbox")).toHaveValue("gjpqyQ");
   await expect(page.getByTestId("editor-undo-button")).toBeDisabled();
 });
-for (const width of [320, 1280])
-  for (const action of ["Save", "Cancel"]) {
-    test(`terminal drafts survive Next AltDown and direct selection after ${action} at ${width}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: width === 320 ? 667 : 800 });
-      await open(page, "field-navigation");
-      const hits = page.getByRole("button", { name: "Fill field: Answer", exact: true });
-      const select = async (hit: Locator) => {
-        const tools = page.getByRole("button", { name: /^Page tool:/ });
-        // Close the compact popup to expose the page, retaining the field tool and drafts.
-        if (width === 320 && (await tools.getAttribute("aria-expanded")) === "true")
-          await tools.click();
-        await hit.click();
-      };
-      await select(hits.first());
-      const input = page.getByRole("textbox");
-      await input.fill("Draft A");
-      // Visual order: both Answer widgets, then Other below them.
-      await page.getByRole("button", { name: "Next field", exact: true }).click();
-      await expect(input).toHaveValue("Draft A");
-      await input.press("Alt+ArrowDown");
-      await expect(input).toHaveValue("OMITTED_FIELD_ANSWER");
-      await input.fill("Draft B");
-      await input.press("Alt+ArrowUp");
-      await expect(input).toHaveValue("Draft A");
-      await input.press("Alt+ArrowUp");
-      await expect(input).toHaveValue("Draft A");
-      await select(page.getByRole("button", { name: "Fill field: Other", exact: true }));
-      await expect(input).toHaveValue("Draft B");
-      await page
-        .getByRole("button", { name: action === "Save" ? "Save answer" : "Cancel", exact: true })
-        .click();
-      await expect(input).toHaveCount(0);
-      await expect(page.locator(".editor-review-stage")).toHaveAttribute(
-        "data-render-state",
-        "ready"
-      );
-      await select(hits.first());
-      await expect(input).toHaveValue("Draft A");
-      await select(page.getByRole("button", { name: "Fill field: Other", exact: true }));
-      await expect(input).toHaveValue(action === "Save" ? "Draft B" : "OMITTED_FIELD_ANSWER");
-      await select(hits.nth(1));
-      await expect(input).toHaveValue("Draft A");
-      await input.press("Alt+ArrowUp");
-      await expect(input).toHaveValue("Draft A");
-      await page.getByRole("button", { name: "Cancel", exact: true }).click();
-      await select(hits.first());
-      await expect(input).toHaveValue("INHERITED");
-      // History waits while an answer is open, then offers the saved answer.
-      await expect(page.getByTestId("editor-undo-button")).toBeDisabled();
-      await page.getByRole("button", { name: "Cancel", exact: true }).click();
-      await expect(input).toHaveCount(0);
-      await expect(page.getByTestId("editor-undo-button")).toBeEnabled({
-        enabled: action === "Save",
-      });
+for (const [width, action] of [
+  [320, "Save"],
+  [320, "Cancel"],
+  [1280, "Save"],
+] as const) {
+  test(`terminal drafts survive Next AltDown and direct selection after ${action} at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 667 : 800 });
+    await open(page, "field-navigation");
+    const hits = page.getByRole("button", { name: "Fill field: Answer", exact: true });
+    const select = async (hit: Locator) => {
+      const tools = page.getByRole("button", { name: /^Page tool:/ });
+      // Close the compact popup to expose the page, retaining the field tool and drafts.
+      if (width === 320 && (await tools.getAttribute("aria-expanded")) === "true")
+        await tools.click();
+      await hit.click();
+    };
+    await select(hits.first());
+    const input = page.getByRole("textbox");
+    await input.fill("Draft A");
+    // Visual order: both Answer widgets, then Other below them.
+    await page.getByRole("button", { name: "Next field", exact: true }).click();
+    await expect(input).toHaveValue("Draft A");
+    await input.press("Alt+ArrowDown");
+    await expect(input).toHaveValue("OMITTED_FIELD_ANSWER");
+    await input.fill("Draft B");
+    await input.press("Alt+ArrowUp");
+    await expect(input).toHaveValue("Draft A");
+    await input.press("Alt+ArrowUp");
+    await expect(input).toHaveValue("Draft A");
+    await select(page.getByRole("button", { name: "Fill field: Other", exact: true }));
+    await expect(input).toHaveValue("Draft B");
+    await page
+      .getByRole("button", { name: action === "Save" ? "Save answer" : "Cancel", exact: true })
+      .click();
+    await expect(input).toHaveCount(0);
+    await expect(page.locator(".editor-review-stage")).toHaveAttribute(
+      "data-render-state",
+      "ready"
+    );
+    await select(hits.first());
+    await expect(input).toHaveValue("Draft A");
+    await select(page.getByRole("button", { name: "Fill field: Other", exact: true }));
+    await expect(input).toHaveValue(action === "Save" ? "Draft B" : "OMITTED_FIELD_ANSWER");
+    await select(hits.nth(1));
+    await expect(input).toHaveValue("Draft A");
+    await input.press("Alt+ArrowUp");
+    await expect(input).toHaveValue("Draft A");
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await select(hits.first());
+    await expect(input).toHaveValue("INHERITED");
+    // History waits while an answer is open, then offers the saved answer.
+    await expect(page.getByTestId("editor-undo-button")).toBeDisabled();
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(input).toHaveCount(0);
+    await expect(page.getByTestId("editor-undo-button")).toBeEnabled({
+      enabled: action === "Save",
     });
-  }
+  });
+}

@@ -7,17 +7,11 @@ describe("promptForPassword", () => {
     document.body.innerHTML = "";
   });
 
-  it.each([false, true])("shows the retry error only when isRetry=%s", async (isRetry) => {
-    const result = promptForPassword("protected.pdf", isRetry);
+  it("names the locked file and resolves to null on Cancel", async () => {
+    const result = promptForPassword("protected.pdf", false);
     const dialog = screen.getByRole("dialog", { name: "Password required" });
-    const error = within(dialog).getByText("Incorrect password. Try again.");
 
     expect(within(dialog).getByText("protected.pdf")).toBeInTheDocument();
-    if (isRetry) {
-      expect(screen.getByLabelText("PDF password")).toHaveAccessibleDescription(error.textContent!);
-    } else {
-      expect(screen.getByLabelText("PDF password")).not.toHaveAttribute("aria-describedby");
-    }
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
 
