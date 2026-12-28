@@ -5,7 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 // WebKit tests take almost twice as long as Chromium ones, so an even split leaves the last
 // job running long after the others. These weights give each job about the same time instead.
 // Playwright does not document this variable. Without it the split is even again, only slower.
-if (process.env.CI) process.env.PWTEST_SHARD_WEIGHTS ??= "184:118:123:103";
+if (process.env.CI) process.env.PWTEST_SHARD_WEIGHTS ??= "168:160:109:91";
 
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 4321);
 const baseURL = `http://127.0.0.1:${port}`;
