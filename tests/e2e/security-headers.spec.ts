@@ -40,7 +40,8 @@ async function download(page: Page, id: string) {
   return bytes;
 }
 
-test("pages are served with the vercel.json security headers", async ({ request }) => {
+test("pages are served with the vercel.json security headers", async ({ request, browserName }) => {
+  test.skip(browserName !== "chromium", "Response headers do not depend on the browser");
   expect(rule?.headers.map(({ key }) => key)).toContain("Content-Security-Policy");
   for (const path of ["/", "/app"]) {
     const headers = (await request.get(path)).headers();

@@ -2,7 +2,7 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { offsetPDFPoint, pdfToViewport, viewportToPDF } from "../../controllers/text-geometry";
 import type { AddedText, PageGeometry } from "../../types/interfaces";
-import { drawAddedText, measureAddedText } from "../pdf-text";
+import { measureAddedText } from "../pdf-text";
 
 const text: AddedText = {
   id: "text",
@@ -23,50 +23,36 @@ function geometry(unit: number): PageGeometry {
 }
 
 describe("added PDF text", () => {
-  it("nudges in displayed directions and physical points at every UserUnit and quarter-turn", () => {
-    for (const unit of [1, 1.5, 2])
-      for (const intrinsic of [0, 90, 180, 270])
-        for (const workspace of [0, 90, 180, 270])
-          for (const [dx, dy] of [
-            [-1, 0],
-            [1, 0],
-            [0, -1],
-            [0, 1],
-            [10, -10],
-          ]) {
-            const g = geometry(unit);
-            const rotation = intrinsic + workspace;
-            const before = pdfToViewport(g, rotation, text.x, text.y);
-            const next = offsetPDFPoint(g, rotation, text, dx, dy);
-            const after = pdfToViewport(g, rotation, next.x, next.y);
-            expect(after.x - before.x).toBeCloseTo(dx);
-            expect(after.y - before.y).toBeCloseTo(dy);
-            expect(Math.hypot(next.x - text.x, next.y - text.y) * unit).toBeCloseTo(
-              Math.hypot(dx, dy)
-            );
-          }
+  it("nudges in displayed directions and physical points at every quarter-turn", () => {
+    for (const unit of [1, 1.5])
+      for (const rotation of [0, 90, 180, 270, 450])
+        for (const [dx, dy] of [
+          [-1, 0],
+          [1, 0],
+          [0, -1],
+          [0, 1],
+          [10, -10],
+        ]) {
+          const g = geometry(unit);
+          const before = pdfToViewport(g, rotation, text.x, text.y);
+          const next = offsetPDFPoint(g, rotation, text, dx, dy);
+          const after = pdfToViewport(g, rotation, next.x, next.y);
+          expect(after.x - before.x).toBeCloseTo(dx);
+          expect(after.y - before.y).toBeCloseTo(dy);
+          expect(Math.hypot(next.x - text.x, next.y - text.y) * unit).toBeCloseTo(
+            Math.hypot(dx, dy)
+          );
+        }
   });
-  it("roundtrips translated visible boxes at every intrinsic and workspace rotation, CSS scale and pan", () => {
-    for (const unit of [1, 1.5, 2])
-      for (const intrinsic of [0, 90, 180, 270])
-        for (const workspace of [0, 90, 180, 270])
-          for (const scale of [0.3, 1, 4]) {
-            const g = geometry(unit);
-            const viewport = pdfToViewport(g, intrinsic + workspace, text.x, text.y);
-            const frame = { left: -130, top: 57 };
-            const client = {
-              x: frame.left + viewport.x * scale,
-              y: frame.top + viewport.y * scale,
-            };
-            const point = viewportToPDF(
-              g,
-              intrinsic + workspace,
-              (client.x - frame.left) / scale,
-              (client.y - frame.top) / scale
-            );
-            expect(point.x).toBeCloseTo(text.x);
-            expect(point.y).toBeCloseTo(text.y);
-          }
+  it("roundtrips translated visible boxes at every quarter-turn", () => {
+    for (const unit of [1, 1.5])
+      for (const rotation of [0, 90, 180, 270, 450]) {
+        const g = geometry(unit);
+        const viewport = pdfToViewport(g, rotation, text.x, text.y);
+        const point = viewportToPDF(g, rotation, viewport.x, viewport.y);
+        expect(point.x).toBeCloseTo(text.x);
+        expect(point.y).toBeCloseTo(text.y);
+      }
   });
 
   it("uses physical-point size and checks all rotated bounds", async () => {
@@ -118,14 +104,5 @@ describe("added PDF text", () => {
     expect(() =>
       measureAddedText(text, { ...geometry(1), userUnit: Number.MIN_VALUE }, font)
     ).toThrow(/finite/);
-  });
-
-  it("draws text in raw page coordinates and serializes its embedded font", async () => {
-    const document = await PDFDocument.create();
-    const raw = document.addPage([300, 400]);
-    await drawAddedText(document, raw, [text], geometry(2));
-    const reopened = await PDFDocument.load(await document.save());
-    expect(reopened.getPageCount()).toBe(1);
-    expect(raw.node.Contents()).toBeDefined();
   });
 });

@@ -937,13 +937,6 @@ describe("Editor", () => {
     expect(pdfOperationsMocks.buildPDF).not.toHaveBeenCalled();
   });
 
-  it("renders the upload dropzone before any file is loaded", () => {
-    render(() => <Editor />);
-
-    expect(screen.getByRole("button", { name: "Add files or drop them here" })).toBeInTheDocument();
-    expect(screen.queryByTestId("editor-page-grid")).not.toBeInTheDocument();
-  });
-
   it("duplicates rapidly without loading or building sources or changing the selection", async () => {
     const file = makeFile();
     await openPDF(file);

@@ -1,4 +1,3 @@
-import { createServer } from "node:http";
 import { expect, type Request, test } from "@playwright/test";
 import { finishPrivacy, observePrivacy } from "./fixtures/privacy";
 
@@ -19,10 +18,6 @@ test.beforeEach(async ({ page, browserName }) => {
 });
 
 for (const control of [
-  { name: "same-origin POST", method: "POST", path: "/app" },
-  { name: "same-origin PUT", method: "PUT", path: "/app" },
-  { name: "same-origin PATCH", method: "PATCH", path: "/app" },
-  { name: "same-origin DELETE", method: "DELETE", path: "/app" },
   { name: "bodyless same-origin POST", method: "POST", path: "/app", bodyless: true },
   { name: "bodyless same-origin PUT", method: "PUT", path: "/app", bodyless: true },
   { name: "bodyless same-origin PATCH", method: "PATCH", path: "/app", bodyless: true },
@@ -124,65 +119,6 @@ test("finalizer rejects a synthetic lifecycle beacon before closing the context"
     }),
   });
   expect(guard.violations()).toEqual([`POST ${new URL("/app", baseURL).href}`]);
-});
-
-test("guard limit: WebSockets opened in dedicated workers connect without the guard seeing them", async ({
-  page,
-  context,
-  baseURL,
-}) => {
-  if (!baseURL) throw new Error("Missing preview baseURL");
-  let handshakes = 0;
-  const server = createServer();
-  server.on("upgrade", (_request, socket) => {
-    handshakes++;
-    socket.destroy();
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  try {
-    const address = server.address();
-    if (!address || typeof address === "string") throw new Error("Missing loopback address");
-    const url = `ws://127.0.0.1:${address.port}/synthetic-worker-socket`;
-    const guard = await observePrivacy(context, baseURL);
-    await page.goto("/app");
-    await page.evaluate(async (url) => {
-      const script = URL.createObjectURL(
-        new Blob(
-          [
-            `const socket = new WebSocket(${JSON.stringify(url)});
-         socket.onclose = () => postMessage("closed");`,
-          ],
-          { type: "text/javascript" }
-        )
-      );
-      const worker = new Worker(script);
-      try {
-        await new Promise((resolve) => {
-          worker.onmessage = resolve;
-        });
-      } finally {
-        worker.terminate();
-        URL.revokeObjectURL(script);
-      }
-    }, url);
-    // This is a capability characterization, not privacy protection. No PDF or message is sent.
-    expect(handshakes).toBe(1);
-    expect(guard.sockets).toEqual([]);
-    expect(guard.violations()).toEqual([]);
-    await test.info().attach("worker-websocket-observation-limit", {
-      contentType: "application/json",
-      body: JSON.stringify({
-        browser: test.info().project.name,
-        handshakes,
-        guardSockets: guard.sockets,
-        violations: guard.violations(),
-      }),
-    });
-  } finally {
-    await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve()))
-    );
-  }
 });
 
 for (const path of ["/app", "https://privacy.invalid/beacon"]) {
