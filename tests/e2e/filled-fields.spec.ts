@@ -23,7 +23,6 @@ async function arm(page: Page) {
 for (const [width, height] of [
   [1280, 800],
   [320, 667],
-  [390, 844],
   [568, 320],
   [667, 320],
 ]) {

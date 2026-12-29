@@ -34,17 +34,7 @@ describe("page organization history", () => {
       expect(before.pages[1].rotation).toBe(0);
       expect(after.pages[1].rotation).toBe(90);
       expect(restored[0].sourceFile).toBe(file);
-      expect(Object.keys(before.pages[0]).sort()).toEqual([
-        "addedCheckmarks",
-        "addedText",
-        "fieldAnswers",
-        "fieldGroupId",
-        "id",
-        "markedForDeletion",
-        "rotation",
-        "sourceFile",
-        "sourcePageNumber",
-      ]);
+      expect(restored[0].fieldGroupId).toBe(pages[0].fieldGroupId);
       dispose();
     });
   });

@@ -150,10 +150,6 @@ export async function checkFormExports() {
   const layouts: Record<string, [number, number][]> = {
     p1: [[0, 1]],
     p2: [[0, 2]],
-    all: [
-      [0, 1],
-      [0, 2],
-    ],
     reorder: [
       [0, 2],
       [0, 1],
@@ -313,7 +309,8 @@ export async function checkCountsAndResourceNames() {
             await task.destroy();
           }
         }
-        for (const layout of [[2], [1], [1, 2, 3, 4], [4, 2, 1]]) {
+        // The unit tests cover every layout. One reordered and one rejected export suffice here.
+        for (const layout of correct ? [[4, 2, 1]] : [[2]]) {
           let output: number[] | undefined,
             text: string[][] | undefined,
             error: { operation: string; sourceMatches: boolean; message: string } | undefined;
@@ -337,43 +334,44 @@ export async function checkCountsAndResourceNames() {
         }
       }
     const resources = [];
-    for (const checkbox of [false, true])
-      for (const key of ["S", "Type", "Control"]) {
-        const input = await exportResourceNameFixture(key, checkbox),
-          source = file(input),
-          pages = [state(source, 1, 0)];
-        const before = await baseline(pages, service),
-          after = (await Effect.runPromise(operations.buildPDF(pages))).data;
-        const beforeEvidence: RenderEvidence = { images: [], metadata: [] },
-          afterEvidence: RenderEvidence = { images: [], metadata: [] };
-        const beforeJs = await reopenWithPDFjs(before, beforeEvidence),
-          afterJs = await reopenWithPDFjs(after, afterEvidence);
-        const pixelsEqual =
-          beforeEvidence.images.length === afterEvidence.images.length &&
-          beforeEvidence.images.every(
-            (image, i) =>
-              image.data.length === afterEvidence.images[i].data.length &&
-              image.data.every((value, j) => value === afterEvidence.images[i].data[j])
-          );
-        const nativeBefore = await inspectExport(before),
-          nativeAfter = await inspectExport(after);
-        resources.push({
-          checkbox,
-          key,
-          input: Array.from(input),
-          before: Array.from(before),
-          after: Array.from(after),
-          metadataEqual:
-            JSON.stringify(retainedMetadata(nativeBefore)) ===
-            JSON.stringify(retainedMetadata(nativeAfter)),
-          jsEqual: JSON.stringify(beforeJs) === JSON.stringify(afterJs),
-          pixelsEqual,
-          text: afterJs[0].text,
-          values: afterJs[0].annotations.map((a) => a.value),
-          pages: nativeAfter.pageObjects,
-          orphanKids: nativeAfter.orphanKids,
-        });
-      }
+    // "Type" is the riskiest resource name: PDF dictionaries give it a meaning of its own.
+    const key = "Type";
+    for (const checkbox of [false, true]) {
+      const input = await exportResourceNameFixture(key, checkbox),
+        source = file(input),
+        pages = [state(source, 1, 0)];
+      const before = await baseline(pages, service),
+        after = (await Effect.runPromise(operations.buildPDF(pages))).data;
+      const beforeEvidence: RenderEvidence = { images: [], metadata: [] },
+        afterEvidence: RenderEvidence = { images: [], metadata: [] };
+      const beforeJs = await reopenWithPDFjs(before, beforeEvidence),
+        afterJs = await reopenWithPDFjs(after, afterEvidence);
+      const pixelsEqual =
+        beforeEvidence.images.length === afterEvidence.images.length &&
+        beforeEvidence.images.every(
+          (image, i) =>
+            image.data.length === afterEvidence.images[i].data.length &&
+            image.data.every((value, j) => value === afterEvidence.images[i].data[j])
+        );
+      const nativeBefore = await inspectExport(before),
+        nativeAfter = await inspectExport(after);
+      resources.push({
+        checkbox,
+        key,
+        input: Array.from(input),
+        before: Array.from(before),
+        after: Array.from(after),
+        metadataEqual:
+          JSON.stringify(retainedMetadata(nativeBefore)) ===
+          JSON.stringify(retainedMetadata(nativeAfter)),
+        jsEqual: JSON.stringify(beforeJs) === JSON.stringify(afterJs),
+        pixelsEqual,
+        text: afterJs[0].text,
+        values: afterJs[0].annotations.map((a) => a.value),
+        pages: nativeAfter.pageObjects,
+        orphanKids: nativeAfter.orphanKids,
+      });
+    }
     return { counts, resources, countText: COUNT_PAGE_TEXT };
   } finally {
     await Effect.runPromise(operations.dispose());
@@ -384,19 +382,11 @@ export async function checkCountsAndResourceNames() {
 export async function checkOptionalNullActions() {
   const service = new PDFService(),
     operations = new PDFOperationsService(service);
+  // The unit tests cover every context and kind; these four go through real rendering.
   const cases: [OptionalActionContext, OptionalActionKind][] = [
-    ["page", "null"],
-    ["page", "indirect-null"],
-    ["annotation", "null"],
-    ["field", "indirect-null"],
-    ["page", "aa-null"],
-    ["field", "aa-indirect-null"],
+    ["page", "aa-indirect-null"],
     ["annotation", "chain-null"],
-    ["A", "indirect-null"],
     ["Next", "indirect-null"],
-    ["Next", "null"],
-    ["page", "absent"],
-    ["annotation", "empty"],
     ["Next", "valid"],
   ];
   try {

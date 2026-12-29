@@ -45,50 +45,46 @@ async function savePDF(page: Page, action: () => Promise<unknown>) {
   return PDFDocument.load(pdfBytes);
 }
 
-for (const width of [1280, 390]) {
-  test(`keyboard reorder retains logical page focus at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    await page.goto("/app");
-    await page.getByTestId("editor-upload-input").setInputFiles(await report());
-    const tiles = page.getByTestId("editor-page-tile");
-    await tiles.nth(2).focus();
-    for (const [key, index] of [
-      ["ArrowLeft", 1],
-      ["ArrowLeft", 0],
-      ["ArrowLeft", 0],
-      ["ArrowRight", 1],
-      ["ArrowRight", 2],
-      ["ArrowRight", 2],
-      ["ArrowLeft", 1],
-    ] as const) {
-      await page.keyboard.press(`Alt+${key}`);
-      await expect(tiles.nth(index)).toBeFocused();
-      await expect(tiles.nth(index)).toHaveAttribute("data-source-page", "3");
-      await expect(tiles.nth(index)).toHaveAttribute("aria-pressed", "false");
-    }
-    await page.keyboard.press("Space");
-    await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "Duplicate page 2", exact: true }).click();
-    await expect(tiles.nth(2)).toBeFocused();
-    // The copy is focused but not selected; the selection stays on its source.
-    await expect(tiles.nth(2)).toHaveAttribute("aria-pressed", "false");
-    await page.keyboard.press("Alt+ArrowLeft");
-    await expect(tiles.nth(1)).toBeFocused();
-    await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "false");
-    await expect(tiles.nth(2)).toHaveAttribute("aria-pressed", "true");
-    await page.keyboard.press("Alt+ArrowRight");
-    await expect(tiles.nth(2)).toBeFocused();
-    await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
-    await page.getByTestId("editor-document-view-button").click();
-    await expect(page.getByTestId("editor-viewer-title")).toHaveText("Page 2");
-    const extracted = await savePDF(page, () =>
-      clickSelectionAction(page, "editor-extract-button")
-    );
-    expect(extracted.getPages().map((p) => p.getWidth())).toEqual([440]);
-    const whole = await savePDF(page, () => downloadDocument(page));
-    expect(whole.getPages().map((p) => p.getWidth())).toEqual([400, 440, 440, 420]);
-  });
-}
+test("keyboard reorder retains logical page focus at 1280px", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await page.goto("/app");
+  await page.getByTestId("editor-upload-input").setInputFiles(await report());
+  const tiles = page.getByTestId("editor-page-tile");
+  await tiles.nth(2).focus();
+  for (const [key, index] of [
+    ["ArrowLeft", 1],
+    ["ArrowLeft", 0],
+    ["ArrowLeft", 0],
+    ["ArrowRight", 1],
+    ["ArrowRight", 2],
+    ["ArrowRight", 2],
+    ["ArrowLeft", 1],
+  ] as const) {
+    await page.keyboard.press(`Alt+${key}`);
+    await expect(tiles.nth(index)).toBeFocused();
+    await expect(tiles.nth(index)).toHaveAttribute("data-source-page", "3");
+    await expect(tiles.nth(index)).toHaveAttribute("aria-pressed", "false");
+  }
+  await page.keyboard.press("Space");
+  await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Duplicate page 2", exact: true }).click();
+  await expect(tiles.nth(2)).toBeFocused();
+  // The copy is focused but not selected; the selection stays on its source.
+  await expect(tiles.nth(2)).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Alt+ArrowLeft");
+  await expect(tiles.nth(1)).toBeFocused();
+  await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "false");
+  await expect(tiles.nth(2)).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Alt+ArrowRight");
+  await expect(tiles.nth(2)).toBeFocused();
+  await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("editor-document-view-button").click();
+  await expect(page.getByTestId("editor-viewer-title")).toHaveText("Page 2");
+  const extracted = await savePDF(page, () => clickSelectionAction(page, "editor-extract-button"));
+  expect(extracted.getPages().map((p) => p.getWidth())).toEqual([440]);
+  const whole = await savePDF(page, () => downloadDocument(page));
+  expect(whole.getPages().map((p) => p.getWidth())).toEqual([400, 440, 440, 420]);
+});
 
 for (const viewport of [
   { width: 1440, height: 800 },
@@ -173,7 +169,14 @@ for (const viewport of [
       true
     );
   });
+}
 
+for (const viewport of [
+  { width: 1440, height: 800 },
+  { width: 375, height: 844 },
+  { width: 320, height: 568 },
+  { width: 568, height: 320 },
+]) {
   test(`editor actions, keyboard focus and export at ${viewport.width}x${viewport.height}`, async ({
     page,
   }) => {
@@ -185,6 +188,7 @@ for (const viewport of [
     const tiles = page.getByTestId("editor-page-tile");
     await expect(tiles).toHaveCount(4);
     await expect(page.getByTestId("editor-root")).toHaveAttribute("aria-busy", "false");
+    // The layout checks run at every size, the rest of the workflow once on the desktop.
     const narrow = viewport.width < 768;
     const more = page.getByTestId("editor-more-button");
     await expect(more).toBeVisible({ visible: narrow });
@@ -221,32 +225,37 @@ for (const viewport of [
     await expect(page.getByTestId("editor-page-count")).toBeVisible({ visible: !narrow });
 
     const review = page.getByTestId("editor-document-view-button");
-    await page.getByTestId("editor-pages-view-button").focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(review).toBeFocused();
-    expect(["rgba(0, 0, 0, 0)", "transparent"]).not.toContain(
-      await review.evaluate((element) => getComputedStyle(element).outlineColor)
-    );
-    await expect(review).toHaveCSS("outline-style", "solid");
-    await expect(review).toHaveCSS("outline-width", "2px");
+    if (!narrow) {
+      await page.getByTestId("editor-pages-view-button").focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(review).toBeFocused();
+      expect(["rgba(0, 0, 0, 0)", "transparent"]).not.toContain(
+        await review.evaluate((element) => getComputedStyle(element).outlineColor)
+      );
+      await expect(review).toHaveCSS("outline-style", "solid");
+      await expect(review).toHaveCSS("outline-width", "2px");
+    }
 
     // The Download menu: whole-document outputs with their disabled reasons.
     const downloadMenu = page.getByTestId("editor-download-menu-button");
-    await downloadMenu.focus();
-    await page.keyboard.press("ArrowDown");
-    await expect(page.getByTestId("editor-download-button")).toBeFocused();
-    await page.keyboard.press("End");
     const compress = page.getByTestId("editor-compress-button");
-    await expect(compress).toBeFocused();
-    await expect(compress).toHaveAttribute("aria-disabled", "true");
-    await expect(compress).toContainText("Works on one PDF at a time");
-    expect(["rgba(0, 0, 0, 0)", "transparent"]).not.toContain(
-      await compress.evaluate((element) => getComputedStyle(element).outlineColor)
-    );
-    await expect(compress).toHaveCSS("outline-width", "2px");
-    await expect(compress).toHaveCSS("outline-style", "solid");
-    await expect(compress).toHaveCSS("opacity", "1");
-    await page.keyboard.press("Enter");
+    if (narrow) await downloadMenu.click();
+    else {
+      await downloadMenu.focus();
+      await page.keyboard.press("ArrowDown");
+      await expect(page.getByTestId("editor-download-button")).toBeFocused();
+      await page.keyboard.press("End");
+      await expect(compress).toBeFocused();
+      await expect(compress).toHaveAttribute("aria-disabled", "true");
+      await expect(compress).toContainText("Works on one PDF at a time");
+      expect(["rgba(0, 0, 0, 0)", "transparent"]).not.toContain(
+        await compress.evaluate((element) => getComputedStyle(element).outlineColor)
+      );
+      await expect(compress).toHaveCSS("outline-width", "2px");
+      await expect(compress).toHaveCSS("outline-style", "solid");
+      await expect(compress).toHaveCSS("opacity", "1");
+      await page.keyboard.press("Enter");
+    }
     await expect(page.getByTestId("editor-download-menu")).toBeVisible();
     const menu = await page.getByTestId("editor-download-menu").boundingBox();
     if (!menu) throw new Error("Missing Download menu");
@@ -254,13 +263,15 @@ for (const viewport of [
     expect(menu.x + menu.width).toBeLessThanOrEqual(viewport.width);
     await page.keyboard.press("Escape");
     await expect(downloadMenu).toBeFocused();
-    await page.keyboard.press("ArrowUp");
-    await expect(compress).toBeFocused();
-    await page.keyboard.press("Home");
-    await expect(page.getByTestId("editor-download-button")).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("menu")).toHaveCount(0);
-    await expect(toolbar.locator(":focus")).toHaveCount(0);
+    if (!narrow) {
+      await page.keyboard.press("ArrowUp");
+      await expect(compress).toBeFocused();
+      await page.keyboard.press("Home");
+      await expect(page.getByTestId("editor-download-button")).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      await expect(toolbar.locator(":focus")).toHaveCount(0);
+    }
 
     // Selecting pages slides in the selection bar under the toolbar.
     const bar = page.getByRole("toolbar", { name: "Selected pages" });
@@ -272,28 +283,6 @@ for (const viewport of [
       .poll(async () => (await bar.boundingBox())?.y)
       .toBeGreaterThanOrEqual(Math.floor((toolbarBox?.y ?? 0) + (toolbarBox?.height ?? 0)) - 1);
     await expect(page.getByTestId("editor-selection-status")).toHaveText("1 page selected.");
-    await page.keyboard.press("Alt+ArrowRight");
-    await expect(tiles.nth(1)).toHaveAttribute("data-source-page", "1");
-    await expect(tiles.nth(1)).toBeFocused();
-    await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
-    await page.getByTestId("editor-rotate-button").click();
-    const movedPage = page.locator(".editor-page-grid > li").nth(1);
-    await expect(movedPage.getByTestId("editor-page-canvas")).toHaveCSS("--page-rotation", "90deg");
-    await page.getByTestId("editor-rotate-left-button").click();
-    await expect(movedPage.getByTestId("editor-page-canvas")).toHaveCSS("--page-rotation", "0deg");
-    await page.getByTestId("editor-rotate-button").click();
-    const selectionMore = page.getByTestId("editor-selection-more-button");
-    if (narrow) await selectionMore.click();
-    await page.getByTestId("editor-delete-button").click();
-    await expect(page.getByTestId("editor-extract-button")).toHaveAttribute(
-      "aria-disabled",
-      "true"
-    );
-    const restore = movedPage.getByTestId("editor-page-delete-button");
-    await expect(restore).toHaveAccessibleName("Restore page 2");
-    await restore.click();
-    await expect(restore).toHaveAccessibleName("Mark page 2 for deletion");
-    await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
     for (const control of await bar.locator("button:visible").all()) {
       const box = await control.boundingBox();
       if (!box) throw new Error("Missing selection control");
@@ -301,16 +290,52 @@ for (const viewport of [
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
     }
 
-    if (narrow) await selectionMore.click();
-    const extracted = await savePDF(page, () => page.getByTestId("editor-extract-button").click());
-    expect(extracted.getPageCount()).toBe(1);
-    expect(extracted.getPage(0).getWidth()).toBe(400);
-    expect(extracted.getPage(0).getRotation().angle).toBe(90);
-    const whole = await savePDF(page, async () => {
-      await downloadMenu.click();
-      await page.getByTestId("editor-download-button").click();
-    });
-    expect(whole.getPageCount()).toBe(4);
+    if (narrow) {
+      // Phones keep the page outputs in the selection overflow.
+      await page.getByTestId("editor-selection-more-button").click();
+      const extracted = await savePDF(page, () =>
+        page.getByTestId("editor-extract-button").click()
+      );
+      expect(extracted.getPages().map((p) => p.getWidth())).toEqual([400]);
+    } else {
+      await page.keyboard.press("Alt+ArrowRight");
+      await expect(tiles.nth(1)).toHaveAttribute("data-source-page", "1");
+      await expect(tiles.nth(1)).toBeFocused();
+      await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
+      await page.getByTestId("editor-rotate-button").click();
+      const movedPage = page.locator(".editor-page-grid > li").nth(1);
+      await expect(movedPage.getByTestId("editor-page-canvas")).toHaveCSS(
+        "--page-rotation",
+        "90deg"
+      );
+      await page.getByTestId("editor-rotate-left-button").click();
+      await expect(movedPage.getByTestId("editor-page-canvas")).toHaveCSS(
+        "--page-rotation",
+        "0deg"
+      );
+      await page.getByTestId("editor-rotate-button").click();
+      await page.getByTestId("editor-delete-button").click();
+      await expect(page.getByTestId("editor-extract-button")).toHaveAttribute(
+        "aria-disabled",
+        "true"
+      );
+      const restore = movedPage.getByTestId("editor-page-delete-button");
+      await expect(restore).toHaveAccessibleName("Restore page 2");
+      await restore.click();
+      await expect(restore).toHaveAccessibleName("Mark page 2 for deletion");
+      await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
+      const extracted = await savePDF(page, () =>
+        page.getByTestId("editor-extract-button").click()
+      );
+      expect(extracted.getPageCount()).toBe(1);
+      expect(extracted.getPage(0).getWidth()).toBe(400);
+      expect(extracted.getPage(0).getRotation().angle).toBe(90);
+      const whole = await savePDF(page, async () => {
+        await downloadMenu.click();
+        await page.getByTestId("editor-download-button").click();
+      });
+      expect(whole.getPageCount()).toBe(4);
+    }
 
     await tiles.nth(1).focus();
     await page.keyboard.press("Escape");
@@ -321,12 +346,14 @@ for (const viewport of [
     const stage = page.locator(".editor-review-stage");
     const stageBounds = await stage.boundingBox();
     expect(stageBounds?.height).toBeGreaterThan(viewport.height <= 320 ? 150 : 240);
-    await page.getByTestId("editor-page-viewer-next").click();
-    await expect(page.getByTestId("editor-viewer-title")).toHaveText("Page 3");
-    await page.keyboard.press("ArrowLeft");
-    await expect(page.getByTestId("editor-viewer-title")).toHaveText("Page 2");
-    await page.keyboard.press("Escape");
-    await expect(page.getByTestId("editor-page-viewer")).toBeVisible();
+    if (!narrow) {
+      await page.getByTestId("editor-page-viewer-next").click();
+      await expect(page.getByTestId("editor-viewer-title")).toHaveText("Page 3");
+      await page.keyboard.press("ArrowLeft");
+      await expect(page.getByTestId("editor-viewer-title")).toHaveText("Page 2");
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("editor-page-viewer")).toBeVisible();
+    }
     await page.getByTestId("editor-pages-view-button").click();
     await expect(page.getByTestId("editor-pages-view-button")).toBeFocused();
 

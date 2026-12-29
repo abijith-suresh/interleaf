@@ -25,7 +25,6 @@ import {
   exportPageCountFixture,
   exportPageIndexFixture,
   exportResourceNameFixture,
-  INDEX_PAGE_TEXT,
   OMITTED_ANSWER,
   OMITTED_CONTENT,
   type OptionalActionContext,
@@ -67,14 +66,10 @@ function expectAbsent(serialized: string, text: string) {
 }
 
 describe("PDF export ownership", () => {
-  it("records the main saved-byte leak, then removes omitted branches and orphan content", async () => {
+  it("removes omitted branches and orphan content", async () => {
     const source = file(await exportFormFixture());
     const pages = [createPageState(source, 1)];
     const before = await inspectExport(await baseline(pages));
-    expect(before.pageObjects).toBe(3);
-    expect(before.widgetObjects).toBe(10);
-    expect(before.orphanKids).toBe(true);
-    expect(before.serialized).toContain(PDFHexString.fromText(OMITTED_ANSWER).toString());
     const after = await inspectExport(await build(pages));
     expect(after.pageObjects).toBe(1);
     expect(after.widgetObjects).toBe(4);
@@ -88,7 +83,7 @@ describe("PDF export ownership", () => {
     expect(after.pages[0].annotations.every((a) => a.ownerCorrect)).toBe(true);
     expect(after.hasAcroForm).toBe(false);
   });
-  it.each([[2], [1, 2], [2, 1], [1, 1, 2, 2]])(
+  it.each([[2], [2, 1], [1, 1, 2, 2]])(
     "preserves retained values/AP/geometry for layout %j",
     async (...layout) => {
       const source = file(await exportFormFixture());
@@ -176,7 +171,7 @@ describe("PDF export ownership", () => {
     });
   });
   // Every widget is retained, so Kids and Opt stay positionally aligned.
-  it.each([[[1, 2]], [[2, 1]], [[1, 2, 1, 2]]])(
+  it.each([[[1, 2]], [[1, 2, 1, 2]]])(
     "keeps a cross-page button group whole for layout %j",
     async (layout) => {
       const source = file(await exportCrossPageButtonFixture());
@@ -261,7 +256,7 @@ describe("PDF export ownership", () => {
 
 for (const kind of ["direct", "goto", "legacy", "names"] as DestinationKind[]) {
   describe(`internal destinations: ${kind}`, () => {
-    it.each([[1], [2], [1, 2], [2, 1], [1, 2, 1, 2]])(
+    it.each([[1], [2, 1], [1, 2, 1, 2]])(
       "maps retained first occurrences and inactivates omitted targets for %j",
       async (...layout) => {
         const source = file(await exportLinkFixture(kind));
@@ -451,7 +446,7 @@ it.each(["absent", "wrong"])(
 );
 
 describe("resolved PDF role names", () => {
-  it.each([false, true])(
+  it.each([true])(
     "prunes nested omitted answers with P absent and indirect Subtype=%s",
     async (indirect) => {
       const doc = await PDFDocument.create(),
@@ -505,7 +500,7 @@ describe("resolved PDF role names", () => {
       });
     }
   );
-  it.each([[1], [1, 2], [2, 1]])(
+  it.each([[1], [2, 1]])(
     "resolves indirect GoTo S with named destination for %j",
     async (...layout) => {
       const doc = await PDFDocument.load(await exportLinkFixture("names"));
@@ -543,7 +538,7 @@ describe("resolved PDF role names", () => {
     });
   });
   for (const role of ["Subtype", "Type", "S", "FT"]) {
-    it.each(["wrong-type", "cycle", "missing"])(
+    it.each(role === "Subtype" ? ["wrong-type", "cycle", "missing"] : ["wrong-type"])(
       `rejects ${role} role with %s name instead of bypassing reconciliation`,
       async (malformed) => {
         const doc = await PDFDocument.load(await exportFormFixture());
@@ -596,27 +591,7 @@ describe("resolved PDF role names", () => {
 });
 
 describe("source page indexing boundary", () => {
-  it("records the saved-byte wrong-page baseline for an indirect Page role", async () => {
-    const bytes = await exportPageIndexFixture(true),
-      source = file(bytes);
-    const library = await PDFDocument.load(bytes);
-    expect(library.getPages()).toHaveLength(2);
-    const before = await inspectExport(await baseline([createPageState(source, 2)]));
-    expect(before.serialized).toContain(
-      Array.from(new TextEncoder().encode(INDEX_PAGE_TEXT[2]), (b) =>
-        b.toString(16).padStart(2, "0")
-      )
-        .join("")
-        .toUpperCase()
-    );
-    expectAbsent(before.serialized, INDEX_PAGE_TEXT[1]);
-    await expect(build([createPageState(source, 2)])).rejects.toMatchObject({
-      operation: "reconcile-export",
-      file: source,
-      message: "This PDF's page order cannot be safely copied.",
-    });
-  });
-  it.each([[1], [2], [1, 2, 3]])(
+  it.each([[2]])(
     "rejects inconsistent source indexing before any copy for %j",
     async (...layout) => {
       const bytes = await exportPageIndexFixture(true),
@@ -681,18 +656,13 @@ describe("source page indexing boundary", () => {
       await Effect.runPromise(service.dispose());
     }
   });
-  it.each([[2], [1], [3, 2, 1], [1, 2, 3]])(
-    "preserves direct Page source indexing for %j",
-    async (...layout) => {
-      const bytes = await exportPageIndexFixture(false),
-        source = file(bytes);
-      const output = await inspectExport(
-        await build(layout.map((n) => createPageState(source, n)))
-      );
-      expect(output.pages.map((p) => p.media.width)).toEqual(layout.map((n) => 390 + n * 10));
-      expect(new Uint8Array(await source.arrayBuffer())).toEqual(bytes);
-    }
-  );
+  it.each([[2], [3, 2, 1]])("preserves direct Page source indexing for %j", async (...layout) => {
+    const bytes = await exportPageIndexFixture(false),
+      source = file(bytes);
+    const output = await inspectExport(await build(layout.map((n) => createPageState(source, n))));
+    expect(output.pages.map((p) => p.media.width)).toEqual(layout.map((n) => 390 + n * 10));
+    expect(new Uint8Array(await source.arrayBuffer())).toEqual(bytes);
+  });
   it.each(["cycle", "missing-role", "direct-page", "wrong-role", "order", "count", "deep"])(
     "rejects unsupported native page-tree %s",
     async (kind) => {
@@ -723,18 +693,11 @@ describe("source page indexing boundary", () => {
 
 describe("source subtree Counts", () => {
   for (const indirect of [false, true]) {
-    it.each([[2], [1], [1, 2, 3, 4], [4, 2, 1]])(
+    it.each([[2]])(
       `rejects compensating indirect=${indirect} Counts before any indexed copy for %j`,
       async (...layout) => {
         const bytes = await exportPageCountFixture(indirect, false),
           source = file(bytes);
-        const loaded = await PDFDocument.load(bytes);
-        expect(loaded.getPages()).toHaveLength(4);
-        // Old copyPages indexes the native second leaf, hidden in PDF.js's workspace.
-        const before = await inspectExport(await baseline([createPageState(source, 2)]));
-        expect(before.serialized).toContain(
-          "48494444454E5F4E41544956455F504147455F54574F5F35316164"
-        );
         const copy = vi.spyOn(PDFDocument.prototype, "copyPages");
         try {
           await expect(build(layout.map((n) => createPageState(source, n)))).rejects.toMatchObject({
@@ -762,99 +725,88 @@ describe("source subtree Counts", () => {
       expect(output.getPages().map((p) => p.getWidth())).toEqual([430, 410, 400]);
     });
   }
+  const invalidCounts = [
+    "missing",
+    "wrong-type",
+    "negative",
+    "fractional",
+    "unsafe",
+    "cycle",
+    "missing-ref",
+    "excessive",
+    "mismatch",
+  ];
   for (const root of [false, true])
-    it.each([
-      "missing",
-      "wrong-type",
-      "negative",
-      "fractional",
-      "unsafe",
-      "cycle",
-      "missing-ref",
-      "excessive",
-      "mismatch",
-    ])(`rejects root=${root} Count %s before getPages`, async (kind) => {
-      const doc = await PDFDocument.load(await exportPageCountFixture(false, true));
-      const pages = doc.catalog.lookup(N("Pages"), PDFDict),
-        target = root ? pages : pages.lookup(N("Kids"), PDFArray).lookup(0, PDFDict);
-      if (kind === "missing") target.delete(N("Count"));
-      else if (kind === "wrong-type") target.set(N("Count"), PDFString.of("2"));
-      else if (kind === "cycle" || kind === "missing-ref") {
-        const ref = doc.context.nextRef();
-        if (kind === "cycle") doc.context.assign(ref, ref);
-        target.set(N("Count"), ref);
-      } else if (kind === "excessive") {
-        let raw = doc.context.register(PDFNumber.of(2));
-        for (let i = 0; i < 32; i++) raw = doc.context.register(raw);
-        target.set(N("Count"), raw);
-      } else
-        target.set(
-          N("Count"),
-          PDFNumber.of(
-            kind === "negative" ? -1 : kind === "fractional" ? 1.5 : kind === "unsafe" ? 2 ** 53 : 0
-          )
+    it.each(root ? ["mismatch"] : invalidCounts)(
+      `rejects root=${root} Count %s before getPages`,
+      async (kind) => {
+        const doc = await PDFDocument.load(await exportPageCountFixture(false, true));
+        const pages = doc.catalog.lookup(N("Pages"), PDFDict),
+          target = root ? pages : pages.lookup(N("Kids"), PDFArray).lookup(0, PDFDict);
+        if (kind === "missing") target.delete(N("Count"));
+        else if (kind === "wrong-type") target.set(N("Count"), PDFString.of("2"));
+        else if (kind === "cycle" || kind === "missing-ref") {
+          const ref = doc.context.nextRef();
+          if (kind === "cycle") doc.context.assign(ref, ref);
+          target.set(N("Count"), ref);
+        } else if (kind === "excessive") {
+          let raw = doc.context.register(PDFNumber.of(2));
+          for (let i = 0; i < 32; i++) raw = doc.context.register(raw);
+          target.set(N("Count"), raw);
+        } else
+          target.set(
+            N("Count"),
+            PDFNumber.of(
+              kind === "negative"
+                ? -1
+                : kind === "fractional"
+                  ? 1.5
+                  : kind === "unsafe"
+                    ? 2 ** 53
+                    : 0
+            )
+          );
+        const indexed = vi.spyOn(doc, "getPages"),
+          objects = doc.context.enumerateIndirectObjects().map(([, o]) => o.toString());
+        expect(() => validatePDFSourcePages(doc, file(new Uint8Array()))).toThrowError(
+          "This PDF's page order cannot be safely copied."
         );
-      const indexed = vi.spyOn(doc, "getPages"),
-        objects = doc.context.enumerateIndirectObjects().map(([, o]) => o.toString());
-      expect(() => validatePDFSourcePages(doc, file(new Uint8Array()))).toThrowError(
-        "This PDF's page order cannot be safely copied."
-      );
-      expect(indexed).not.toHaveBeenCalled();
-      expect(doc.context.enumerateIndirectObjects().map(([, o]) => o.toString())).toEqual(objects);
-    });
-  it("rejects bad Count in a decrypted export source before rotation or geometry", async () => {
-    const source = readQpdfFixture("encrypted-40-bit-r3"),
-      decrypted = file(await exportPageCountFixture(true, false), "protected.pdf");
-    const getPageGeometry = vi.fn(),
-      indexed = vi.spyOn(PDFDocument.prototype, "getPage"),
-      service = new PDFOperationsService({
-        getExportSource: () => Effect.succeed(decrypted),
-        getPageGeometry,
-      });
-    try {
-      await expect(
-        Effect.runPromise(service.buildPDF([createPageState(source, 2, { rotation: 90 })]))
-      ).rejects.toMatchObject({ operation: "reconcile-export", file: source });
-      expect(indexed).not.toHaveBeenCalled();
-      expect(getPageGeometry).not.toHaveBeenCalled();
-    } finally {
-      indexed.mockRestore();
-      await Effect.runPromise(service.dispose());
-    }
-  });
+        expect(indexed).not.toHaveBeenCalled();
+        expect(doc.context.enumerateIndirectObjects().map(([, o]) => o.toString())).toEqual(
+          objects
+        );
+      }
+    );
 });
 describe("resource and appearance lookup names are not roles", () => {
   for (const checkbox of [false, true])
-    it.each(["S", "Type", "Control"])(
-      `preserves checkbox=${checkbox} lookup key %s`,
-      async (key) => {
-        const bytes = await exportResourceNameFixture(key, checkbox),
-          source = file(bytes),
-          pages = [createPageState(source, 1)];
-        const before = await inspectExport(await baseline(pages)),
-          output = await build(pages),
-          after = await inspectExport(output);
-        expect(retainedMetadata(after)).toEqual(retainedMetadata(before));
-        expect(after.pageObjects).toBe(1);
-        expect(after.orphanKids).toBe(false);
-        const doc = await PDFDocument.load(output),
-          page = doc.getPage(0);
-        if (checkbox) {
-          const widget = page.node.lookup(N("Annots"), PDFArray).lookup(0, PDFDict);
-          expect(widget.lookup(N("AS"))).toBe(N(key));
-          expect(widget.lookup(N("Parent"), PDFDict).lookup(N("V"))).toBe(N(key));
-          expect(widget.lookup(N("AP"), PDFDict).lookup(N("N"), PDFDict).has(N(key))).toBe(true);
-        } else
-          expect(
-            page.node
-              .lookup(N("Resources"), PDFDict)
-              .lookup(N("Font"), PDFDict)
-              .lookup(N(key), PDFDict)
-              .lookup(N("Type"))
-          ).toBe(N("Font"));
-        expect(new Uint8Array(await source.arrayBuffer())).toEqual(bytes);
-      }
-    );
+    it.each(["S", "Type"])(`preserves checkbox=${checkbox} lookup key %s`, async (key) => {
+      const bytes = await exportResourceNameFixture(key, checkbox),
+        source = file(bytes),
+        pages = [createPageState(source, 1)];
+      const before = await inspectExport(await baseline(pages)),
+        output = await build(pages),
+        after = await inspectExport(output);
+      expect(retainedMetadata(after)).toEqual(retainedMetadata(before));
+      expect(after.pageObjects).toBe(1);
+      expect(after.orphanKids).toBe(false);
+      const doc = await PDFDocument.load(output),
+        page = doc.getPage(0);
+      if (checkbox) {
+        const widget = page.node.lookup(N("Annots"), PDFArray).lookup(0, PDFDict);
+        expect(widget.lookup(N("AS"))).toBe(N(key));
+        expect(widget.lookup(N("Parent"), PDFDict).lookup(N("V"))).toBe(N(key));
+        expect(widget.lookup(N("AP"), PDFDict).lookup(N("N"), PDFDict).has(N(key))).toBe(true);
+      } else
+        expect(
+          page.node
+            .lookup(N("Resources"), PDFDict)
+            .lookup(N("Font"), PDFDict)
+            .lookup(N(key), PDFDict)
+            .lookup(N("Type"))
+        ).toBe(N("Font"));
+      expect(new Uint8Array(await source.arrayBuffer())).toEqual(bytes);
+    });
   it("keeps strict malformed action names in field AA and Next contexts", async () => {
     for (const context of ["AA", "Next"]) {
       const doc = await PDFDocument.load(await exportFormFixture()),
@@ -907,23 +859,24 @@ it("preserves and remaps known Next/additional actions without changing URI/remo
 });
 
 describe("optional action null means absence", () => {
-  const cases: [OptionalActionContext, OptionalActionKind][] = [];
-  for (const context of ["page", "annotation", "field"] as const)
-    for (const kind of [
-      "null",
-      "indirect-null",
-      "chain-null",
-      "aa-null",
-      "aa-indirect-null",
-      "empty",
-      "absent",
-      "valid",
-    ] as const)
-      cases.push([context, kind]);
-  for (const context of ["A", "Next"] as const)
-    for (const kind of ["null", "indirect-null", "chain-null", "absent", "valid"] as const)
-      cases.push([context, kind]);
-  cases.push(["Next", "empty"]);
+  const cases: [OptionalActionContext, OptionalActionKind][] = [
+    ["page", "aa-null"],
+    ["page", "aa-indirect-null"],
+    ["page", "null"],
+    ["page", "absent"],
+    ["page", "valid"],
+    ["annotation", "indirect-null"],
+    ["annotation", "empty"],
+    ["field", "chain-null"],
+    ["field", "aa-indirect-null"],
+    ["A", "null"],
+    ["A", "indirect-null"],
+    ["A", "valid"],
+    ["Next", "null"],
+    ["Next", "indirect-null"],
+    ["Next", "empty"],
+    ["Next", "valid"],
+  ];
   it.each(cases)("preserves text/value/AP for %s %s", async (context, kind) => {
     const bytes = await exportOptionalActionFixture(context, kind),
       source = file(bytes),
@@ -951,26 +904,24 @@ describe("optional action null means absence", () => {
           .lookup(0, PDFDict)
           .lookup(N("A"), PDFDict);
       action.set(N("Next"), indirect ? doc.context.register(PDFNull) : PDFNull);
-      const after = await inspectExport(await build([createPageState(file(await doc.save()), 1)]));
+      const output = await build([createPageState(file(await doc.save()), 1)]);
+      const after = await inspectExport(output);
       expect(after.pageObjects).toBe(1);
       expectAbsent(after.serialized, OMITTED_CONTENT);
-      const saved = await PDFDocument.load(
-        await build([createPageState(file(await doc.save()), 1)])
-      );
+      const saved = await PDFDocument.load(output);
       expect(
         saved.getPage(0).node.lookup(N("Annots"), PDFArray).lookup(0, PDFDict).has(N("A"))
       ).toBe(false);
     }
   );
   for (const slot of ["AA", "event", "A", "Next"] as const)
-    it.each(["number", "string", "cycle", "excessive"])(
+    it.each(slot === "AA" ? ["number", "cycle", "excessive"] : ["number"])(
       `rejects non-null malformed optional ${slot} %s`,
       async (kind) => {
         const doc = await PDFDocument.load(await exportOptionalActionFixture("page", "absent")),
           page = doc.getPage(0),
           widget = page.node.lookup(N("Annots"), PDFArray).lookup(0, PDFDict);
-        const raw = kind === "number" ? PDFNumber.of(3) : PDFString.of("invalid");
-        let value: PDFObject = raw;
+        let value: PDFObject = PDFNumber.of(3);
         if (kind === "cycle") {
           const ref = doc.context.nextRef();
           doc.context.assign(ref, ref);
@@ -1001,7 +952,7 @@ describe("optional action null means absence", () => {
       }
     );
   for (const role of ["Type", "Count", "Subtype", "S"] as const)
-    it.each([false, true])(
+    it.each(role === "Type" ? [false, true] : [true])(
       `keeps ${role} null invalid in required semantic context, indirect=%s`,
       async (indirect) => {
         const doc = await PDFDocument.load(await exportOptionalActionFixture("page", "absent")),

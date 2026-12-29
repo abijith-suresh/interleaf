@@ -1,6 +1,12 @@
 import { availableParallelism } from "node:os";
 import { defineConfig, devices } from "@playwright/test";
 
+// CI splits the suite over four jobs by test count, in the order of the projects below.
+// WebKit tests take almost twice as long as Chromium ones, so an even split leaves the last
+// job running long after the others. These weights give each job about the same time instead.
+// Playwright does not document this variable. Without it the split is even again, only slower.
+if (process.env.CI) process.env.PWTEST_SHARD_WEIGHTS ??= "168:160:109:91";
+
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 4321);
 const baseURL = `http://127.0.0.1:${port}`;
 

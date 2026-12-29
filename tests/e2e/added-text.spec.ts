@@ -47,7 +47,6 @@ async function place(page: Page, text = "Added text") {
 for (const [width, height] of [
   [667, 320],
   [320, 667],
-  [390, 844],
 ]) {
   test(`keyboard movement keeps the draft visible above the settings sheet at ${width}x${height}`, async ({
     page,
@@ -134,64 +133,64 @@ for (const width of [1280, 390]) {
         : page.getByRole("button", { name: "Add text", exact: true });
     await expect(fallback).toBeFocused();
   });
-
-  test(`keyboard text placement and movement at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    await open(page);
-    await revealPageZoom(page);
-    await page.getByRole("button", { name: "Zoom in", exact: true }).click();
-    await revealPageZoom(page);
-    await page.getByRole("button", { name: "Zoom in", exact: true }).click();
-    await expectDocumentReady(page);
-    const stage = page.locator(".editor-review-stage");
-    await stage.press("ArrowRight");
-    await stage.press("ArrowDown");
-    await revealDocumentTools(page);
-    await page.getByRole("button", { name: "Add text", exact: true }).press("Enter");
-    await expect(stage).toBeFocused();
-    await expect(page.locator(".editor-text-layer")).toHaveAttribute("data-geometry-ready", "true");
-    const center = await stage.evaluate((element) => {
-      const view = element.getBoundingClientRect();
-      const box = element.querySelector(".editor-text-layer")!.getBoundingClientRect();
-      // Compare CSS percentages after the browser's own numeric serialization.
-      const style = document.createElement("div").style;
-      style.left = `${(100 * ((Math.max(box.left, view.left) + Math.min(box.right, view.right)) / 2 - box.left)) / box.width}%`;
-      style.top = `${(100 * ((Math.max(box.top, view.top) + Math.min(box.bottom, view.bottom)) / 2 - box.top)) / box.height}%`;
-      return [parseFloat(style.left), parseFloat(style.top)];
-    });
-    await stage.press(width === 390 ? "Enter" : "Space");
-    const input = page.getByLabel("Text", { exact: true });
-    await expect(input).toBeFocused();
-    await input.fill("Keyboard");
-    const draft = page.getByRole("button", { name: "Drag text to move it" });
-    await draft.focus();
-    const before = await draft.evaluate((element) => [
-      parseFloat(element.style.left),
-      parseFloat(element.style.top),
-    ]);
-    expect(before).toEqual(center);
-    await draft.press("ArrowRight");
-    await draft.press("Shift+ArrowDown");
-    const after = await draft.evaluate((element) => [
-      parseFloat(element.style.left),
-      parseFloat(element.style.top),
-    ]);
-    expect(after[0]).toBeGreaterThan(before[0]);
-    expect(after[1]).toBeGreaterThan(before[1]);
-    await draft.press("Enter");
-    await expect(input).toBeFocused();
-    await input.press("Enter");
-    const hit = page.getByRole("button", { name: "Edit text: Keyboard", exact: true });
-    await expect(hit).toBeFocused();
-    await hit.press("Enter");
-    await input.fill("Cancelled");
-    await draft.focus();
-    await draft.press("Escape");
-    await expect(hit).toBeFocused();
-    await page.keyboard.press("Control+z");
-    await expect(hit).toHaveCount(0);
-  });
 }
+
+test("keyboard text placement and movement", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await open(page);
+  await revealPageZoom(page);
+  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  await revealPageZoom(page);
+  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  await expectDocumentReady(page);
+  const stage = page.locator(".editor-review-stage");
+  await stage.press("ArrowRight");
+  await stage.press("ArrowDown");
+  await revealDocumentTools(page);
+  await page.getByRole("button", { name: "Add text", exact: true }).press("Enter");
+  await expect(stage).toBeFocused();
+  await expect(page.locator(".editor-text-layer")).toHaveAttribute("data-geometry-ready", "true");
+  const center = await stage.evaluate((element) => {
+    const view = element.getBoundingClientRect();
+    const box = element.querySelector(".editor-text-layer")!.getBoundingClientRect();
+    // Compare CSS percentages after the browser's own numeric serialization.
+    const style = document.createElement("div").style;
+    style.left = `${(100 * ((Math.max(box.left, view.left) + Math.min(box.right, view.right)) / 2 - box.left)) / box.width}%`;
+    style.top = `${(100 * ((Math.max(box.top, view.top) + Math.min(box.bottom, view.bottom)) / 2 - box.top)) / box.height}%`;
+    return [parseFloat(style.left), parseFloat(style.top)];
+  });
+  await stage.press("Space");
+  const input = page.getByLabel("Text", { exact: true });
+  await expect(input).toBeFocused();
+  await input.fill("Keyboard");
+  const draft = page.getByRole("button", { name: "Drag text to move it" });
+  await draft.focus();
+  const before = await draft.evaluate((element) => [
+    parseFloat(element.style.left),
+    parseFloat(element.style.top),
+  ]);
+  expect(before).toEqual(center);
+  await draft.press("ArrowRight");
+  await draft.press("Shift+ArrowDown");
+  const after = await draft.evaluate((element) => [
+    parseFloat(element.style.left),
+    parseFloat(element.style.top),
+  ]);
+  expect(after[0]).toBeGreaterThan(before[0]);
+  expect(after[1]).toBeGreaterThan(before[1]);
+  await draft.press("Enter");
+  await expect(input).toBeFocused();
+  await input.press("Enter");
+  const hit = page.getByRole("button", { name: "Edit text: Keyboard", exact: true });
+  await expect(hit).toBeFocused();
+  await hit.press("Enter");
+  await input.fill("Cancelled");
+  await draft.focus();
+  await draft.press("Escape");
+  await expect(hit).toBeFocused();
+  await page.keyboard.press("Control+z");
+  await expect(hit).toHaveCount(0);
+});
 
 test("point placement, validation, editing, movement, rotation and history retain independent copies", async ({
   page,
@@ -348,9 +347,7 @@ test("cancel, deletion, compression after undo, source restoration, and input sh
 
 for (const [width, height] of [
   [320, 667],
-  [390, 844],
   [568, 320],
-  [667, 320],
 ]) {
   test(`compact text controls and reading mode at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });

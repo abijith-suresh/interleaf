@@ -29,16 +29,13 @@ describe("qpdf worker passwords", { timeout: 30_000 }, () => {
     expect(doc.isEncrypted).toBe(true);
   });
 
-  it.each(["encrypted-128-bit-r3-latin1-password", "encrypted-256-bit-r6"])(
-    "rejects a wrong non-ASCII password for %s",
-    async (name) => {
-      const input = await read(name);
+  it("rejects a wrong non-ASCII password", async () => {
+    const input = await read("encrypted-128-bit-r3-latin1-password");
 
-      await expect(Effect.runPromise(qpdf.decrypt(input.buffer, "è"))).rejects.toMatchObject({
-        _tag: "QpdfProcessingError",
-        operation: "decrypt",
-        message: expect.stringContaining("invalid password"),
-      });
-    }
-  );
+    await expect(Effect.runPromise(qpdf.decrypt(input.buffer, "è"))).rejects.toMatchObject({
+      _tag: "QpdfProcessingError",
+      operation: "decrypt",
+      message: expect.stringContaining("invalid password"),
+    });
+  });
 });

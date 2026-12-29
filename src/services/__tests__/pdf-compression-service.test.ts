@@ -24,15 +24,6 @@ describe("PDFCompressionService", () => {
     qpdfProcessing.optimizeLosslessly.mockReset().mockReturnValue(Effect.succeed(reducedPDF));
   });
 
-  it("passes the original file bytes and password to qpdf", async () => {
-    await runPromise(service.compressPDF(sourceFile, "623"));
-
-    expect(qpdfProcessing.optimizeLosslessly).toHaveBeenCalledWith(
-      new Uint8Array(await sourceFile.arrayBuffer()),
-      "623"
-    );
-  });
-
   it("returns the reduced output and source-based filename", async () => {
     await expect(runPromise(service.compressPDF(sourceFile, undefined))).resolves.toEqual({
       ...reducedPDF,

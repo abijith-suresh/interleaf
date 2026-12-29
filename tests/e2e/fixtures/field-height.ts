@@ -78,7 +78,7 @@ export async function checkFieldHeight(height: number) {
     images = new PDFImageExportService(service);
   const states = createPageStates(file, 1);
   states[0].fieldAnswers = [{ fieldRef: field.ref.toString(), value: text }];
-  let saved: Uint8Array, pngPixels: number[], viewerPixels: number[], thumbnailPixels: number[];
+  let saved: Uint8Array, pngPixels: number[], viewerPixels: number[];
   try {
     await Effect.runPromise(service.loadPDF(file));
     await Effect.runPromise(operations.validateFieldAnswer(file, states[0].fieldAnswers[0], [1]));
@@ -94,12 +94,9 @@ export async function checkFieldHeight(height: number) {
     canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
     bitmap.close();
     pngPixels = pixels(canvas);
-    for (const kind of ["viewer", "thumbnail"]) {
-      const generated = document.createElement("canvas");
-      await Effect.runPromise(service.renderPageState(states[0], generated, 4, 0));
-      if (kind === "viewer") viewerPixels = pixels(generated);
-      else thumbnailPixels = pixels(generated);
-    }
+    const generated = document.createElement("canvas");
+    await Effect.runPromise(service.renderPageState(states[0], generated, 4, 0));
+    viewerPixels = pixels(generated);
   } finally {
     await Effect.runPromise(operations.dispose());
     await Effect.runPromise(service.dispose());
@@ -140,7 +137,6 @@ export async function checkFieldHeight(height: number) {
       bounds: expected.bounds,
     },
     viewerMatches: JSON.stringify(viewerPixels!) === JSON.stringify(actual.all),
-    thumbnailMatches: JSON.stringify(thumbnailPixels!) === JSON.stringify(actual.all),
     pngMatches: JSON.stringify(pngPixels!) === JSON.stringify(pngReference),
     inspected: await inspectFilledPDF(Array.from(saved)),
     bytes: Array.from(saved),

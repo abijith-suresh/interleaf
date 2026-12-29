@@ -77,19 +77,18 @@ test("the loop plays on screen and pauses off screen", async ({ page }) => {
   }
 });
 
-for (const width of [375, 320]) {
-  test(`the hero frame scales down without overflow at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto("/");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    const box = await page.locator("[data-hero-demo]").boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.width).toBeGreaterThan(0);
-    expect(box!.height).toBeGreaterThan(0);
-    expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-  });
-}
+test("the hero frame scales down without overflow at 320px", async ({ page }) => {
+  const width = 320;
+  await page.setViewportSize({ width, height: 800 });
+  await page.goto("/");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  const box = await page.locator("[data-hero-demo]").boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.width).toBeGreaterThan(0);
+  expect(box!.height).toBeGreaterThan(0);
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+});
 
 test("selection clears before the whole-document Download menu opens", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });

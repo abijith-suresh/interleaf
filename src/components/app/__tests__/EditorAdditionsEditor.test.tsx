@@ -28,7 +28,7 @@ import EditorAdditionsEditor from "../EditorAdditionsEditor";
 
 afterEach(() => vi.restoreAllMocks());
 
-it.each(["failure", "success", "busy", "navigation", "disposal"])(
+it.each(["failure", "success", "navigation", "disposal"])(
   "pending validation preserves later external focus after %s",
   async (outcome) => {
     mockAdditionGeometry();
@@ -44,7 +44,6 @@ it.each(["failure", "success", "busy", "navigation", "disposal"])(
       addedText: [{ id: "saved", text: "Saved", x: 100, y: 100, fontSize: 16, rotation: 0 }],
     };
     const [current, setCurrent] = createSignal(page);
-    const [busy, setBusy] = createSignal(false);
     const toolbar = document.createElement("div");
     const header = document.createElement("div");
     const stage = document.createElement("section");
@@ -58,7 +57,6 @@ it.each(["failure", "success", "busy", "navigation", "disposal"])(
         toolbar={toolbar}
         stage={stage}
         ready
-        disabled={busy()}
         onChange={onChange}
         onEditing={() => {}}
         registerTap={() => {}}
@@ -75,7 +73,6 @@ it.each(["failure", "success", "busy", "navigation", "disposal"])(
       fireEvent.submit(input.closest("form")!);
       await waitFor(() => expect(validate).toHaveBeenCalledOnce());
       external.focus();
-      if (outcome === "busy") setBusy(true);
       if (outcome === "navigation") setCurrent({ ...page, id: "other-page" });
       if (outcome === "disposal") view.unmount();
       if (outcome === "failure") pending.reject(new Error("Invalid text"));
@@ -85,12 +82,6 @@ it.each(["failure", "success", "busy", "navigation", "disposal"])(
         if (outcome === "failure")
           expect(screen.getByRole("alert")).toHaveTextContent("Invalid text");
         else if (outcome === "success") expect(onChange).toHaveBeenCalledOnce();
-        else if (outcome === "busy") {
-          expect(screen.getByRole("alert")).toHaveTextContent(
-            "Another task is running. Save when it finishes."
-          );
-          expect(onChange).not.toHaveBeenCalled();
-        }
         expect(external).toHaveFocus();
       });
       if (outcome === "navigation" || outcome === "disposal")

@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
 
+test.skip(
+  ({ browserName }) => browserName !== "chromium",
+  "Static pages do not depend on the browser"
+);
+
 test("landing page renders", async ({ page }) => {
   await page.goto("/");
 

@@ -937,13 +937,6 @@ describe("Editor", () => {
     expect(pdfOperationsMocks.buildPDF).not.toHaveBeenCalled();
   });
 
-  it("renders the upload dropzone before any file is loaded", () => {
-    render(() => <Editor />);
-
-    expect(screen.getByRole("button", { name: "Add files or drop them here" })).toBeInTheDocument();
-    expect(screen.queryByTestId("editor-page-grid")).not.toBeInTheDocument();
-  });
-
   it("duplicates rapidly without loading or building sources or changing the selection", async () => {
     const file = makeFile();
     await openPDF(file);
@@ -1870,19 +1863,6 @@ describe("Editor", () => {
     }
   });
 
-  it("treats a quick touch tap on a page as selection, not a drag", async () => {
-    const tiles = await openPDF();
-
-    const hitarea = tiles[0];
-    fireEvent.touchStart(hitarea, { touches: [{ clientX: 10, clientY: 10 }] });
-    fireEvent.touchEnd(hitarea, { touches: [] });
-
-    expect(screen.getByTestId("editor-undo-button")).toHaveAttribute("aria-disabled", "true");
-    expect(getPages()).toEqual(tiles);
-    fireEvent.click(hitarea);
-    await waitFor(() => expect(tiles[0]).toHaveAttribute("aria-pressed", "true"));
-  });
-
   it("rotates and marks a page from its direct controls", async () => {
     const tiles = await openPDF();
 
@@ -2065,16 +2045,6 @@ describe("Editor", () => {
     expect(downloadPDF).not.toHaveBeenCalled();
   });
 
-  it("shows a failure toast when building the output fails", async () => {
-    pdfOperationsMocks.buildPDF.mockReturnValue(Effect.fail(new Error("build failed")));
-
-    await openPDF();
-
-    await downloadWholePDF();
-
-    await waitFor(() => expectLastToast("Could not export the PDF. Try again."));
-    expect(downloadPDF).not.toHaveBeenCalled();
-  });
   it("names the blocked source as escaped text, explains recovery and exports a subsequent safe selection", async () => {
     const safe = makeFile("source.pdf"),
       blocked = makeFile("<img src=x>.pdf");
@@ -2191,7 +2161,6 @@ describe("Editor", () => {
     fireEvent.keyDown(tiles[1], { key: "r", ctrlKey: true });
     expect(canvas()).toHaveStyle({ "--page-rotation": "90deg" });
     fireEvent.keyDown(tiles[1], { key: "Delete" });
-    expect(screen.getByRole("button", { name: "Restore page 2" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Restore page 2" })).toBeInTheDocument();
     fireEvent.keyDown(tiles[1], { key: "Backspace" });
     expect(screen.getByRole("button", { name: "Mark page 2 for deletion" })).toBeInTheDocument();

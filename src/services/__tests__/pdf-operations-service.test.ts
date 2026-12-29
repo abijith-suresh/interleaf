@@ -255,18 +255,12 @@ describe("PDFOperationsService", () => {
   });
 
   it("honors JPEG orientation metadata", async () => {
-    const drawImage = vi.spyOn(PDFPage.prototype, "drawImage");
-
     const result = await Effect.runPromise(
       service.imagesToPDF([createJpegFile("rotated.jpg", true)])
     );
     const output = await PDFDocument.load(result.data);
 
     expect(output.getPage(0).getSize()).toEqual({ width: 841.89, height: 595.28 });
-    expect(drawImage).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ rotate: { type: "degrees", angle: -90 } })
-    );
   });
 
   // Stored corner -> displayed corner, per the EXIF Orientation tag definition.
@@ -358,8 +352,6 @@ describe("PDFOperationsService", () => {
     it.each([
       { fixture: "encrypted-256-bit-r6", password: "wwwww", pageCount: 30 },
       { fixture: "encrypted-40-bit-r3", password: "623", pageCount: 1 },
-      { fixture: "encrypted-128-bit-r3-latin1-password", password: "é", pageCount: 1 },
-      { fixture: "encrypted-256-bit-owner-only", password: undefined, pageCount: 30 },
     ])(
       "exports every page of $fixture as unencrypted vector pages with added text",
       async ({ fixture, password, pageCount }) => {

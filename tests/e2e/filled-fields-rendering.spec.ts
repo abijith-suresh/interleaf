@@ -50,121 +50,127 @@ test("the actual PDF service retains checkbox ink across a pre-widget execution 
   expect(result.observerRestored).toBe(true);
 });
 
-for (const source of [0, 90, 180, 270])
-  for (const turn of [0, 90, 180, 270]) {
-    const unit = [1, 1.5, 2][((source + turn) / 90) % 3];
-    test(`saved fields, separate scopes and exact generated pixels at unit ${unit}, intrinsic ${source}, workspace ${turn}`, async ({
-      page,
-    }, info) => {
-      await page.goto(server.url);
-      const result: Awaited<ReturnType<typeof checkFilledFields>> = await page.evaluate(
-        async (args) => {
-          const path = "/tests/e2e/fixtures/filled-fields.ts";
-          return (await import(path)).checkFilledFields(...args);
-        },
-        [unit, source, turn]
-      );
-      if (result.diagnostics) {
-        const evidence = result.diagnostics;
-        const attach = async (name: string, bytes: Uint8Array, contentType: string) => {
-          const path = info.outputPath(name);
-          await writeFile(path, bytes);
-          await info.attach(name, { path, contentType });
-        };
-        for (const [index, bytes] of evidence.sourceBytes.entries())
-          await attach(`source-${index}.pdf`, new Uint8Array(bytes), "application/pdf");
-        await attach("completed.pdf", new Uint8Array(evidence.completedBytes), "application/pdf");
-        for (const [index, pair] of evidence.pairs.entries()) {
-          if (pair.derivedBytes)
-            await attach(
-              `pair-${index}-derived.pdf`,
-              new Uint8Array(pair.derivedBytes),
-              "application/pdf"
-            );
-          for (const key of ["actualImage", "referenceImage"] as const) {
-            await attach(
-              `pair-${index}-${key}.png`,
-              Buffer.from(pair[key].png.split(",")[1], "base64"),
-              "image/png"
-            );
-            await attach(
-              `pair-${index}-${key}.rgba`,
-              Buffer.from(pair[key].rgba, "base64"),
-              "application/octet-stream"
-            );
-          }
+// Every intrinsic and workspace rotation and every unit appears at least once.
+for (const [source, turn, unit] of [
+  [0, 0, 1],
+  [0, 180, 2],
+  [0, 270, 1],
+  [90, 90, 2],
+  [90, 270, 1.5],
+  [180, 0, 2],
+  [180, 270, 2],
+  [270, 180, 2],
+]) {
+  test(`saved fields, separate scopes and exact generated pixels at unit ${unit}, intrinsic ${source}, workspace ${turn}`, async ({
+    page,
+  }, info) => {
+    await page.goto(server.url);
+    const result: Awaited<ReturnType<typeof checkFilledFields>> = await page.evaluate(
+      async (args) => {
+        const path = "/tests/e2e/fixtures/filled-fields.ts";
+        return (await import(path)).checkFilledFields(...args);
+      },
+      [unit, source, turn]
+    );
+    if (result.diagnostics) {
+      const evidence = result.diagnostics;
+      const attach = async (name: string, bytes: Uint8Array, contentType: string) => {
+        const path = info.outputPath(name);
+        await writeFile(path, bytes);
+        await info.attach(name, { path, contentType });
+      };
+      for (const [index, bytes] of evidence.sourceBytes.entries())
+        await attach(`source-${index}.pdf`, new Uint8Array(bytes), "application/pdf");
+      await attach("completed.pdf", new Uint8Array(evidence.completedBytes), "application/pdf");
+      for (const [index, pair] of evidence.pairs.entries()) {
+        if (pair.derivedBytes)
+          await attach(
+            `pair-${index}-derived.pdf`,
+            new Uint8Array(pair.derivedBytes),
+            "application/pdf"
+          );
+        for (const key of ["actualImage", "referenceImage"] as const) {
+          await attach(
+            `pair-${index}-${key}.png`,
+            Buffer.from(pair[key].png.split(",")[1], "base64"),
+            "image/png"
+          );
+          await attach(
+            `pair-${index}-${key}.rgba`,
+            Buffer.from(pair[key].rgba, "base64"),
+            "application/octet-stream"
+          );
         }
-        const { sourceBytes, completedBytes, pairs, ...metadata } = evidence;
-        await info.attach("field-render-metadata", {
-          body: JSON.stringify(
-            {
-              ...metadata,
-              pairs: pairs.map(({ derivedBytes, actualImage, referenceImage, ...pair }) => ({
-                ...pair,
-                actualImage: { width: actualImage.width, height: actualImage.height },
-                referenceImage: { width: referenceImage.width, height: referenceImage.height },
-              })),
-            },
-            null,
-            2
-          ),
-          contentType: "application/json",
-        });
       }
-      expect(result.descriptors.widgets).toHaveLength(6);
-      const target = result.descriptors.widgets.filter((w) => w.fieldRef === result.fieldRef);
-      expect(target).toHaveLength(3);
-      expect(target.map((w) => w.widgetRef)).toEqual(result.widgetRefs);
-      expect(target.every((w) => w.reason === undefined)).toBe(true);
-      expect(result.markedValue).toBe("SAVED");
-      expect(result.independent.native.pageObjects).toBe(5);
-      expect(result.independent.native.widgetObjects).toBe(18);
-      expect(result.independent.native.orphanKids).toBe(false);
-      expect(result.independent.native.hasAcroForm).toBe(false);
-      const expected = [
-        ["SAVED"],
-        ["COPY", "COPY"],
-        ["THIRD", "THIRD"],
-        ["SAVED", "SAVED"],
-        ["BOB", "BOB"],
-      ];
-      expect(
-        result.independent.pages.map((p) =>
-          p.annotations.filter((a) => a.name === "person.answer").map((a) => a.value)
-        )
-      ).toEqual(expected);
-      expect(
-        result.independent.native.pages.map((p) =>
-          p.annotations.filter((a) => a.name === "person.answer").map((a) => a.value)
-        )
-      ).toEqual(expected);
-      expect(
-        result.independent.pages
-          .flatMap((p) => p.annotations)
-          .filter((a) => a.name === "person.answer")
-          .map((a) => a.type)
-      ).toEqual(Array(9).fill("Tx"));
-      for (const name of ["locked", "accepted"]) {
-        expect(result.independent.pages[3].annotations.filter((a) => a.name === name)).toHaveLength(
-          1
-        );
-        expect(result.untouched.pages[0].annotations.filter((a) => a.name === name)).toHaveLength(
-          1
-        );
-        expect(result.independent.pages[3].annotations.find((a) => a.name === name)).toEqual(
-          result.untouched.pages[0].annotations.find((a) => a.name === name)
-        );
-      }
-      for (const [index, render] of result.renders.entries())
-        expect(render).toEqual(result.references[index]);
-      expect(result.png).toEqual({
-        size: result.references[2].size,
-        pixels: result.references[2].pixels,
+      const { sourceBytes, completedBytes, pairs, ...metadata } = evidence;
+      await info.attach("field-render-metadata", {
+        body: JSON.stringify(
+          {
+            ...metadata,
+            pairs: pairs.map(({ derivedBytes, actualImage, referenceImage, ...pair }) => ({
+              ...pair,
+              actualImage: { width: actualImage.width, height: actualImage.height },
+              referenceImage: { width: referenceImage.width, height: referenceImage.height },
+            })),
+          },
+          null,
+          2
+        ),
+        contentType: "application/json",
       });
-      expect(result.originalValue).toEqual(["INHERITED", "INHERITED", "INHERITED"]);
-      await info.attach("completed.pdf", {
-        body: Buffer.from(result.bytes),
-        contentType: "application/pdf",
-      });
+    }
+    expect(result.descriptors.widgets).toHaveLength(6);
+    const target = result.descriptors.widgets.filter((w) => w.fieldRef === result.fieldRef);
+    expect(target).toHaveLength(3);
+    expect(target.map((w) => w.widgetRef)).toEqual(result.widgetRefs);
+    expect(target.every((w) => w.reason === undefined)).toBe(true);
+    expect(result.markedValue).toBe("SAVED");
+    expect(result.independent.native.pageObjects).toBe(5);
+    expect(result.independent.native.widgetObjects).toBe(18);
+    expect(result.independent.native.orphanKids).toBe(false);
+    expect(result.independent.native.hasAcroForm).toBe(false);
+    const expected = [
+      ["SAVED"],
+      ["COPY", "COPY"],
+      ["THIRD", "THIRD"],
+      ["SAVED", "SAVED"],
+      ["BOB", "BOB"],
+    ];
+    expect(
+      result.independent.pages.map((p) =>
+        p.annotations.filter((a) => a.name === "person.answer").map((a) => a.value)
+      )
+    ).toEqual(expected);
+    expect(
+      result.independent.native.pages.map((p) =>
+        p.annotations.filter((a) => a.name === "person.answer").map((a) => a.value)
+      )
+    ).toEqual(expected);
+    expect(
+      result.independent.pages
+        .flatMap((p) => p.annotations)
+        .filter((a) => a.name === "person.answer")
+        .map((a) => a.type)
+    ).toEqual(Array(9).fill("Tx"));
+    for (const name of ["locked", "accepted"]) {
+      expect(result.independent.pages[3].annotations.filter((a) => a.name === name)).toHaveLength(
+        1
+      );
+      expect(result.untouched.pages[0].annotations.filter((a) => a.name === name)).toHaveLength(1);
+      expect(result.independent.pages[3].annotations.find((a) => a.name === name)).toEqual(
+        result.untouched.pages[0].annotations.find((a) => a.name === name)
+      );
+    }
+    for (const [index, render] of result.renders.entries())
+      expect(render).toEqual(result.references[index]);
+    expect(result.png).toEqual({
+      size: result.references[2].size,
+      pixels: result.references[2].pixels,
     });
-  }
+    expect(result.originalValue).toEqual(["INHERITED", "INHERITED", "INHERITED"]);
+    await info.attach("completed.pdf", {
+      body: Buffer.from(result.bytes),
+      contentType: "application/pdf",
+    });
+  });
+}

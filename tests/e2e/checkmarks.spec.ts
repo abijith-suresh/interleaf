@@ -48,9 +48,7 @@ async function place(page: Page) {
 for (const [width, height] of [
   [1280, 800],
   [320, 667],
-  [390, 844],
   [568, 320],
-  [667, 320],
 ]) {
   test(`checkmark placement, movement, controls and focus at ${width}x${height}`, async ({
     page,

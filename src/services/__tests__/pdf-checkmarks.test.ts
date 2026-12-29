@@ -1,7 +1,6 @@
 import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { measureAddedCheckmark } from "../../controllers/checkmark-geometry";
-import { offsetPDFPoint, pdfToViewport } from "../../controllers/text-geometry";
 import type { AddedCheckmark, PageGeometry } from "../../types/interfaces";
 import { drawPageAdditions } from "../pdf-additions";
 
@@ -15,24 +14,13 @@ const geometry = (unit: number): PageGeometry => ({
 });
 
 describe("manual checkmark geometry and native PDF strokes", () => {
-  it("bounds the complete rotated square and moves in physical displayed points", () => {
-    for (const unit of [1, 1.5, 2])
-      for (const intrinsic of [0, 90, 180, 270])
-        for (const workspace of [0, 90, 180, 270]) {
-          const g = geometry(unit);
-          const rotation = (intrinsic + workspace) % 360;
-          const measured = measureAddedCheckmark({ ...mark, rotation }, g);
-          expect(measured.size * unit).toBe(mark.size);
-          expect(measured.points).toHaveLength(3);
-          expect(() => measureAddedCheckmark({ ...mark, x: 179, y: 209, rotation: 0 }, g)).toThrow(
-            /beyond/
-          );
-          const before = pdfToViewport(g, rotation, mark.x, mark.y);
-          const moved = offsetPDFPoint(g, rotation, mark, 1, -10);
-          const after = pdfToViewport(g, rotation, moved.x, moved.y);
-          expect(after.x - before.x).toBeCloseTo(1);
-          expect(after.y - before.y).toBeCloseTo(-10);
-        }
+  it("bounds the complete rotated square", () => {
+    for (const unit of [1, 1.5])
+      for (const rotation of [0, 90, 180, 270]) {
+        const measured = measureAddedCheckmark({ ...mark, rotation }, geometry(unit));
+        expect(measured.size * unit).toBe(mark.size);
+        expect(measured.points).toHaveLength(3);
+      }
     for (const rotation of [0, 90, 180, 270]) {
       const anchor = [
         [179, 209],

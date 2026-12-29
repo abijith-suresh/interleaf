@@ -138,108 +138,120 @@ async function setStagePadding(page: Page, padding: string) {
   }, padding);
 }
 
-for (const scenario of [
-  {
-    name: "desktop",
-    viewport: { width: 3000, height: 2600 },
-    paddingViewport: { width: 844, height: 390 },
-    coarse: false,
-    budget: 16_000_000,
-  },
-  {
-    name: "coarse pointer",
-    viewport: { width: 1800, height: 1600 },
-    paddingViewport: { width: 844, height: 390 },
-    coarse: true,
-    budget: 4_000_000,
-  },
-  {
-    name: "mobile fine pointer",
-    viewport: { width: 390, height: 844 },
-    paddingViewport: { width: 390, height: 800 },
-    coarse: false,
-    budget: 4_000_000,
-  },
-]) {
-  test.describe(scenario.name, () => {
-    test.use({ deviceScaleFactor: 2, hasTouch: scenario.coarse, viewport: scenario.viewport });
-
-    test("fits review pages independently of the bitmap budget and preserves exports", async ({
-      page,
-    }) => {
-      test.setTimeout(60_000);
-      const errors: string[] = [];
-      page.on("pageerror", (error) => errors.push(error.message));
-      await page.goto("/app");
-      await page.getByTestId("editor-upload-input").setInputFiles({
-        name: "preview-sizes.pdf",
-        mimeType: "application/pdf",
-        buffer: await makePages(),
-      });
-      await expect(page.getByTestId("editor-page-tile")).toHaveCount(4);
-      await page.getByTestId("editor-document-view-button").click();
-      const first = await expectFittedPage(page, 20000, 20000, scenario.budget);
-      if (scenario.name !== "mobile fine pointer") {
-        expect(first.width * first.height).toBeGreaterThan(scenario.budget * 0.99);
-        expect(first.cssWidth * 2).toBeGreaterThan(first.width);
-      }
-      expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(
-        scenario.coarse
-      );
-
-      // Asymmetric fractional padding must be honored, including at an unchanged
-      // outer size. Height limits the page in the landscape viewports and width in the
-      // portrait one, so both the vertical and the horizontal padding are checked.
-      await page.setViewportSize(scenario.paddingViewport);
-      const beforePadding = await expectFittedPage(page, 20000, 20000, scenario.budget);
-      await setStagePadding(page, "11.5px 27px 19.25px 13px");
-      const padded = await expectFittedPage(page, 20000, 20000, scenario.budget);
-      expect(padded.cssWidth).not.toBeCloseTo(beforePadding.cssWidth, 0);
-      await setStagePadding(page, "");
-      await expectFittedPage(page, 20000, 20000, scenario.budget);
-
-      for (const viewport of [
-        { width: 320, height: 480 },
-        { width: 844, height: 390 },
-        { width: 667, height: 320 },
-      ]) {
-        await page.setViewportSize(viewport);
-        for (const [index, width, height] of [
-          [1, 20000, 20000],
-          [2, 12000, 600],
-          [3, 600, 12000],
-          [4, 1200, 600],
-        ]) {
-          await page.getByRole("button", { name: `View page ${index}`, exact: true }).click();
-          await expectFittedPage(page, width, height, scenario.budget);
-        }
-      }
-
-      // Intrinsic rotation plus a workspace rotation remains the same in review,
-      // PDF output and PNG output. Keep exports on the ordinary-sized last page.
-      await page.getByTestId("editor-pages-view-button").click();
-      await page.getByTestId("editor-page-tile").nth(3).click();
-      await page.getByRole("button", { name: "Rotate page 4 90 degrees", exact: true }).click();
-      await page.getByTestId("editor-document-view-button").click();
-      await expectFittedPage(page, 600, 1200, scenario.budget);
-      await page.getByTestId("editor-pages-view-button").click();
-      const { bytes: pdfBytes } = await captureDownload(page, () =>
-        clickSelectionAction(page, "editor-extract-button")
-      );
-      const pdf = await PDFDocument.load(pdfBytes);
-      expect(pdf.getPageCount()).toBe(1);
-      expect(pdf.getPage(0).getSize()).toEqual({ width: 600, height: 1200 });
-      expect(pdf.getPage(0).getRotation().angle).toBe(180);
-      const { bytes: pngBytes } = await captureDownload(page, () =>
-        clickSelectionAction(page, "editor-export-selected-images-button")
-      );
-      const images = Object.entries(unzipSync(pngBytes)).filter(([name]) => name.endsWith(".png"));
-      expect(images).toHaveLength(1);
-      const png = Buffer.from(images[0][1]);
-      expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
-      expect(png.readUInt32BE(16)).toBe(1200);
-      expect(png.readUInt32BE(20)).toBe(2400);
-      expect(errors).toEqual([]);
-    });
+async function openReview(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/app");
+  await page.getByTestId("editor-upload-input").setInputFiles({
+    name: "preview-sizes.pdf",
+    mimeType: "application/pdf",
+    buffer: await makePages(),
   });
+  await expect(page.getByTestId("editor-page-tile")).toHaveCount(4);
+  await page.getByTestId("editor-document-view-button").click();
+  return errors;
 }
+
+// The largest page must fill its bitmap budget while its CSS size goes on growing.
+async function expectBudgetReached(page: Page, budget: number) {
+  const first = await expectFittedPage(page, 20000, 20000, budget);
+  expect(first.width * first.height).toBeGreaterThan(budget * 0.99);
+  expect(first.cssWidth * 2).toBeGreaterThan(first.width);
+}
+
+// Asymmetric fractional padding must be honored, including at an unchanged outer size.
+// Height limits the page in a landscape viewport and width in a portrait one, so the two
+// callers check the vertical and the horizontal padding.
+async function expectPaddingHonored(
+  page: Page,
+  viewport: { width: number; height: number },
+  budget: number
+) {
+  await page.setViewportSize(viewport);
+  const beforePadding = await expectFittedPage(page, 20000, 20000, budget);
+  await setStagePadding(page, "11.5px 27px 19.25px 13px");
+  const padded = await expectFittedPage(page, 20000, 20000, budget);
+  expect(padded.cssWidth).not.toBeCloseTo(beforePadding.cssWidth, 0);
+  await setStagePadding(page, "");
+  await expectFittedPage(page, 20000, 20000, budget);
+}
+
+test.describe("desktop", () => {
+  test.use({ deviceScaleFactor: 2, viewport: { width: 3000, height: 2600 } });
+
+  test("fits review pages independently of the bitmap budget and preserves exports", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const budget = 16_000_000;
+    const errors = await openReview(page);
+    await expectBudgetReached(page, budget);
+    expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(false);
+    await expectPaddingHonored(page, { width: 844, height: 390 }, budget);
+
+    for (const viewport of [
+      { width: 320, height: 480 },
+      { width: 844, height: 390 },
+      { width: 667, height: 320 },
+    ]) {
+      await page.setViewportSize(viewport);
+      for (const [index, width, height] of [
+        [1, 20000, 20000],
+        [2, 12000, 600],
+        [3, 600, 12000],
+        [4, 1200, 600],
+      ]) {
+        await page.getByRole("button", { name: `View page ${index}`, exact: true }).click();
+        await expectFittedPage(page, width, height, budget);
+      }
+    }
+
+    // Intrinsic rotation plus a workspace rotation remains the same in review,
+    // PDF output and PNG output. Keep exports on the ordinary-sized last page.
+    await page.getByTestId("editor-pages-view-button").click();
+    await page.getByTestId("editor-page-tile").nth(3).click();
+    await page.getByRole("button", { name: "Rotate page 4 90 degrees", exact: true }).click();
+    await page.getByTestId("editor-document-view-button").click();
+    await expectFittedPage(page, 600, 1200, budget);
+    await page.getByTestId("editor-pages-view-button").click();
+    const { bytes: pdfBytes } = await captureDownload(page, () =>
+      clickSelectionAction(page, "editor-extract-button")
+    );
+    const pdf = await PDFDocument.load(pdfBytes);
+    expect(pdf.getPageCount()).toBe(1);
+    expect(pdf.getPage(0).getSize()).toEqual({ width: 600, height: 1200 });
+    expect(pdf.getPage(0).getRotation().angle).toBe(180);
+    const { bytes: pngBytes } = await captureDownload(page, () =>
+      clickSelectionAction(page, "editor-export-selected-images-button")
+    );
+    const images = Object.entries(unzipSync(pngBytes)).filter(([name]) => name.endsWith(".png"));
+    expect(images).toHaveLength(1);
+    const png = Buffer.from(images[0][1]);
+    expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(2400);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("coarse pointer", () => {
+  test.use({ deviceScaleFactor: 2, hasTouch: true, viewport: { width: 1800, height: 1600 } });
+
+  test("uses the small bitmap budget on a wide screen", async ({ page }) => {
+    const errors = await openReview(page);
+    expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+    await expectBudgetReached(page, 4_000_000);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("mobile fine pointer", () => {
+  test.use({ deviceScaleFactor: 2, viewport: { width: 390, height: 844 } });
+
+  test("honors horizontal padding in a portrait viewport", async ({ page }) => {
+    const errors = await openReview(page);
+    await expectFittedPage(page, 20000, 20000, 4_000_000);
+    await expectPaddingHonored(page, { width: 390, height: 800 }, 4_000_000);
+    expect(errors).toEqual([]);
+  });
+});

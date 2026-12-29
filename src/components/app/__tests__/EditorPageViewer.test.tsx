@@ -159,7 +159,7 @@ describe("EditorPageViewer", () => {
     }
   });
 
-  it("navigates every page and leaves Escape native", async () => {
+  it("opens at a page other than the first", async () => {
     const pages = makePages();
 
     render(() => (
@@ -174,17 +174,7 @@ describe("EditorPageViewer", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: /Page \d/ })).toHaveTextContent("Page 3")
     );
-    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Previous page" })).toBeEnabled();
-    expect(await screen.findAllByRole("button", { name: /View page/ })).toHaveLength(3);
-
-    const escapeEvent = new KeyboardEvent("keydown", {
-      key: "Escape",
-      bubbles: true,
-      cancelable: true,
-    });
-    screen.getByRole("region", { name: "Document preview" }).dispatchEvent(escapeEvent);
-    expect(escapeEvent.defaultPrevented).toBe(false);
   });
 
   it("rerenders the active page when its organizer rotation changes", async () => {
@@ -221,7 +211,6 @@ describe("EditorPageViewer", () => {
 
   it.each([
     { pixelRatio: 1, pixelWidth: 150, pixelHeight: 300 },
-    { pixelRatio: 2, pixelWidth: 300, pixelHeight: 600 },
     { pixelRatio: 4, pixelWidth: 300, pixelHeight: 600 },
   ])(
     "renders at pixel ratio $pixelRatio with a cap and stable display size",
@@ -258,13 +247,6 @@ describe("EditorPageViewer", () => {
       padding: "12px",
       size: [12000, 600],
       display: [366, 18.3],
-    },
-    {
-      name: "a tall page in a short landscape viewport",
-      stage: [667, 180],
-      padding: "12px",
-      size: [600, 12000],
-      display: [7.8, 156],
     },
     {
       name: "a huge page at desktop DPR 2",

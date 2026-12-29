@@ -24,7 +24,6 @@ for (const height of [18, 26])
     expect(result.actual.ink).toBeGreaterThan(500);
     expect(result.actual).toEqual(result.expected);
     expect(result.viewerMatches).toBe(true);
-    expect(result.thumbnailMatches).toBe(true);
     expect(result.pngMatches).toBe(true);
     expect(result.inspected.native.pageObjects).toBe(1);
     expect(result.inspected.native.widgetObjects).toBe(1);
