@@ -28,7 +28,7 @@ The active product supports:
 - unlocking password-protected PDFs with an in-browser prompt
 - locally rendered page thumbnails for inspection before export
 - organizing and reading in persistent Pages and Document views within one workspace
-- reviewing pages one at a time with previous/next navigation and a compact filmstrip
+- reviewing pages one at a time with previous/next navigation, direct page jumps and a collapsible filmstrip
 - adding, selecting, editing, dragging, rotating, and deleting one-line printable basic Latin text in Document view, using Helvetica
 - undoing and redoing saved text changes within the same session history
 - including saved text in page previews, thumbnails, PDF downloads, and PNG exports

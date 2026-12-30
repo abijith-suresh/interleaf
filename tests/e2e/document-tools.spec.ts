@@ -213,6 +213,7 @@ for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 800 });
     const pdf = await PDFDocument.create();
     const sheet = pdf.addPage([400, 600]);
+    pdf.addPage([400, 600]);
     pdf
       .getForm()
       .createTextField("name")
@@ -247,4 +248,35 @@ test("phone page title stays clear of the active tool", async ({ page }) => {
     expect(box!.x + box!.width).toBeLessThanOrEqual(toolsBox!.x);
   }
   await expect(page.locator(".editor-context-hint .editor-text-hint")).toBeVisible();
+});
+
+test("jumping across a long document reveals the current thumbnail after reopening the strip", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await openDocument(
+    page,
+    await blankPdf(
+      "long.pdf",
+      Array.from({ length: 200 }, () => ({ width: 400, height: 600 }))
+    )
+  );
+  await page.getByRole("button", { name: /Page 1 of 200/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Go to page" });
+  await dialog.getByRole("spinbutton").fill("198");
+  await dialog.getByRole("button", { name: "Go to page" }).click();
+  const active = page.getByRole("button", { name: "View page 198", exact: true });
+  await expect(active).toBeInViewport({ ratio: 0.9 });
+  await page.getByRole("button", { name: "Hide thumbnails" }).click();
+  await expect(active).toBeHidden();
+  await page.getByRole("button", { name: "Show thumbnails" }).click();
+  await expect(active).toBeInViewport({ ratio: 0.9 });
+  await revealDocumentTools(page);
+  await page.getByRole("button", { name: "Add checkmark", exact: true }).click({ trial: true });
+});
+
+test("one page needs no filmstrip or page navigation", async ({ page }) => {
+  await openDocument(page, await blankPdf("one.pdf", [{ width: 400, height: 600 }]));
+  await expect(page.getByRole("navigation", { name: "Document pages" })).toHaveCount(0);
+  await expect(page.getByTestId("editor-page-viewer-next")).toHaveCount(0);
 });

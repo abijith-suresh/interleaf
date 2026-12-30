@@ -55,7 +55,12 @@ export default function EditorPageViewer(props: Props) {
   const [zoom, setZoom] = createSignal(1);
   const [panning, setPanning] = createSignal(false);
   const [hasFrame, setHasFrame] = createSignal(false);
+  const [thumbnails, setThumbnails] = createSignal(true);
   const [filmstripWindowStart, setFilmstripWindowStart] = createSignal(0);
+  const [filmstripCapacity, setFilmstripCapacity] = createSignal(FILMSTRIP_WINDOW_SIZE);
+  const multiplePages = () => props.pages.length > 1;
+  let jumpDialog!: HTMLDialogElement;
+  let jumpInput!: HTMLInputElement;
 
   const [toolsMounted, setToolsMounted] = createSignal(false);
   const [editingTextId, setEditingTextId] = createSignal<string | null>(null);
@@ -104,13 +109,11 @@ export default function EditorPageViewer(props: Props) {
     const page = currentPage();
     return page ? navigationPages().findIndex((candidate) => candidate.id === page.id) : -1;
   });
+  const pageLabel = () => `Page ${currentNavigationIndex() + 1}`;
   const filmstripWindow = createMemo(() => {
     const pages = navigationPages();
-    const start = Math.min(
-      filmstripWindowStart(),
-      Math.max(0, pages.length - FILMSTRIP_WINDOW_SIZE)
-    );
-    const end = Math.min(start + FILMSTRIP_WINDOW_SIZE, pages.length);
+    const start = Math.min(filmstripWindowStart(), Math.max(0, pages.length - filmstripCapacity()));
+    const end = Math.min(start + filmstripCapacity(), pages.length);
 
     return {
       pages: pages.slice(start, end),
@@ -124,13 +127,14 @@ export default function EditorPageViewer(props: Props) {
 
     const requestedStart =
       Math.floor(filmstrip.scrollLeft / FILMSTRIP_ITEM_EXTENT) - FILMSTRIP_OVERSCAN;
-    const maxStart = Math.max(0, navigationPages().length - FILMSTRIP_WINDOW_SIZE);
+    const maxStart = Math.max(0, navigationPages().length - filmstripCapacity());
     setFilmstripWindowStart(Math.min(Math.max(0, requestedStart), maxStart));
   }
 
   function filmstripSpacerStyle(size: number): string {
     if (size === 0) return "display: none";
-    return `width: ${size}px; height: 1px`;
+    // One gap already separates the spacer from the visible thumbnails.
+    return `width: calc(${size}px - 0.5rem); height: 1px`;
   }
 
   function interruptRender(): void {
@@ -511,32 +515,27 @@ export default function EditorPageViewer(props: Props) {
     }
   });
 
+  // Center a newly opened or newly selected page, but never snap back when
+  // the user is scrolling through thumbnails looking for a different page.
+  function revealCurrentPage() {
+    if (disposed || !filmstrip?.isConnected || !filmstrip.clientWidth) return;
+    const width = filmstrip.clientWidth;
+    const capacity = Math.ceil(width / FILMSTRIP_ITEM_EXTENT) + FILMSTRIP_OVERSCAN * 2;
+    setFilmstripCapacity(Math.max(FILMSTRIP_WINDOW_SIZE, capacity));
+    const left = currentNavigationIndex() * FILMSTRIP_ITEM_EXTENT;
+    if (left < filmstrip.scrollLeft || left + FILMSTRIP_ITEM_EXTENT > filmstrip.scrollLeft + width)
+      filmstrip.scrollLeft = left - (width - FILMSTRIP_ITEM_EXTENT) / 2;
+    updateFilmstripWindow();
+  }
+
   createEffect(() => {
-    const index = currentNavigationIndex();
-    const start = filmstripWindowStart();
-    const total = navigationPages().length;
-    const maxStart = Math.max(0, total - FILMSTRIP_WINDOW_SIZE);
-
-    if (start > maxStart) {
-      setFilmstripWindowStart(maxStart);
-      return;
-    }
-
-    if (
-      !mounted ||
-      !filmstrip ||
-      index < 0 ||
-      (index >= start && index < start + FILMSTRIP_WINDOW_SIZE)
-    ) {
-      return;
-    }
-
-    const nextStart = Math.min(Math.max(0, index - FILMSTRIP_OVERSCAN), maxStart);
-    setFilmstripWindowStart(nextStart);
-    queueMicrotask(() => {
-      if (disposed) return;
-      filmstrip.scrollLeft = nextStart * FILMSTRIP_ITEM_EXTENT;
-    });
+    if (!multiplePages() || !thumbnails()) return;
+    currentNavigationIndex();
+    queueMicrotask(revealCurrentPage);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(revealCurrentPage);
+    observer.observe(filmstrip);
+    onCleanup(() => observer.disconnect());
   });
 
   // Count the fillable fields on each source page once per file, for the
@@ -622,8 +621,27 @@ export default function EditorPageViewer(props: Props) {
     >
       <header class="editor-review-header">
         <div class="editor-review-heading" aria-live="polite" aria-atomic="true">
-          <h2 id="editor-review-title" data-testid="editor-viewer-title">
-            Page {currentNavigationIndex() + 1}
+          <h2 id="editor-review-title" aria-label={pageLabel()}>
+            <Show
+              when={multiplePages()}
+              fallback={<span data-testid="editor-viewer-title">{pageLabel()}</span>}
+            >
+              <EditorButton
+                class="editor-jump-button"
+                variant="plain"
+                aria-label={`${pageLabel()} of ${props.pages.length}. Go to page`}
+                aria-haspopup="dialog"
+                title="Go to page"
+                onClick={() => {
+                  jumpInput.value = String(currentNavigationIndex() + 1);
+                  jumpDialog.showModal();
+                  jumpInput.select();
+                }}
+              >
+                <span data-testid="editor-viewer-title">{pageLabel()}</span>
+                <span class="editor-jump-count">of {props.pages.length}</span>
+              </EditorButton>
+            </Show>
           </h2>
           <span class="editor-review-meta">
             <Show when={fieldCount(currentPage()) > 0}>
@@ -632,10 +650,49 @@ export default function EditorPageViewer(props: Props) {
               </span>
             </Show>
             <Show when={currentPage()?.markedForDeletion}>
-              <span class="editor-review-marked">Marked for deletion</span>
+              <span class="editor-review-marked">Excluded</span>
             </Show>
           </span>
         </div>
+      </header>
+      <Show when={multiplePages()}>
+        <dialog class="editor-jump-dialog" ref={jumpDialog} aria-labelledby="editor-jump-title">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const destination = props.pages[jumpInput.valueAsNumber - 1];
+              if (!destination) return;
+              jumpDialog.close();
+              selectPage(destination.id);
+            }}
+          >
+            <h2 id="editor-jump-title">Go to page</h2>
+            <p>
+              {currentPage()?.sourceFile.name} · Original page {currentPage()?.sourcePageNumber}
+            </p>
+            <label>
+              Page number
+              <input
+                type="number"
+                inputmode="numeric"
+                name="page"
+                ref={jumpInput}
+                required
+                min="1"
+                max={props.pages.length}
+              />
+              of {props.pages.length}
+            </label>
+            <div>
+              <EditorButton onClick={() => jumpDialog.close()}>Cancel</EditorButton>
+              <EditorButton type="submit" variant="primary">
+                Go to page
+              </EditorButton>
+            </div>
+          </form>
+        </dialog>
+      </Show>
+      <div class="editor-page-controls">
         <Show when={currentPage()}>
           {(page) => {
             const number = () => currentNavigationIndex() + 1;
@@ -673,14 +730,17 @@ export default function EditorPageViewer(props: Props) {
                   variant="danger"
                   icon={page().markedForDeletion ? "restore" : "delete"}
                   classList={{ "is-marked": page().markedForDeletion }}
-                  aria-label={`Mark page ${number()} for deletion`}
-                  aria-pressed={page().markedForDeletion}
-                  title={page().markedForDeletion ? "Restore" : "Mark for deletion"}
+                  aria-label={
+                    page().markedForDeletion
+                      ? `Restore page ${number()}`
+                      : `Exclude page ${number()} from download`
+                  }
+                  title={page().markedForDeletion ? "Restore" : "Exclude from download"}
                   disabled={props.disabled}
                   onClick={() => props.onTogglePageDeletion?.(page().id)}
                 >
                   <span class="editor-page-action-label">
-                    {page().markedForDeletion ? "Restore" : "Mark for deletion"}
+                    {page().markedForDeletion ? "Restore" : "Exclude from download"}
                   </span>
                 </EditorButton>
                 <EditorButton
@@ -734,7 +794,7 @@ export default function EditorPageViewer(props: Props) {
             );
           }}
         </Show>
-      </header>
+      </div>
 
       <section
         ref={stage}
@@ -827,77 +887,93 @@ export default function EditorPageViewer(props: Props) {
       </section>
 
       <div ref={textToolbar} class="editor-document-tools" tabIndex={-1} />
-      <footer class="editor-review-bottom">
-        <EditorButton
-          data-testid="editor-page-viewer-previous"
-          class="editor-review-nav"
-          aria-label="Previous page"
-          disabled={currentNavigationIndex() <= 0}
-          onClick={() => moveBy(-1)}
-          icon="previous"
-        />
-        <nav
-          ref={filmstrip}
-          class="editor-review-filmstrip"
-          aria-label="Document pages"
-          onScroll={updateFilmstripWindow}
-        >
-          <span
-            class="editor-review-filmstrip-spacer"
-            style={filmstripSpacerStyle(filmstripWindow().before)}
-            aria-hidden="true"
+      <Show when={multiplePages()}>
+        <footer class="editor-review-bottom">
+          <EditorButton
+            data-testid="editor-page-viewer-previous"
+            class="editor-review-nav"
+            aria-label="Previous page"
+            disabled={currentNavigationIndex() <= 0}
+            onClick={() => moveBy(-1)}
+            icon="previous"
           />
-          <For each={filmstripWindow().pages}>
-            {(page) => {
-              const workspaceIndex = () =>
-                props.pages.findIndex((candidate) => candidate.id === page.id);
+          <EditorButton
+            class="editor-thumbnails-toggle"
+            variant="plain"
+            icon="pages"
+            aria-label={thumbnails() ? "Hide thumbnails" : "Show thumbnails"}
+            title={thumbnails() ? "Hide thumbnails" : "Show thumbnails"}
+            aria-expanded={thumbnails()}
+            onClick={() => setThumbnails(!thumbnails())}
+          />
+          <Show when={thumbnails()}>
+            <nav
+              ref={filmstrip}
+              class="editor-review-filmstrip"
+              aria-label="Document pages"
+              onScroll={updateFilmstripWindow}
+            >
+              <span
+                class="editor-review-filmstrip-spacer"
+                style={filmstripSpacerStyle(filmstripWindow().before)}
+                aria-hidden="true"
+              />
+              <For each={filmstripWindow().pages}>
+                {(page) => {
+                  const workspaceIndex = () =>
+                    props.pages.findIndex((candidate) => candidate.id === page.id);
 
-              return (
-                <button
-                  type="button"
-                  class="editor-review-filmstrip-item"
-                  classList={{ "is-active": currentPage()?.id === page.id }}
-                  aria-current={currentPage()?.id === page.id ? "page" : undefined}
-                  aria-label={`View page ${workspaceIndex() + 1}`}
-                  aria-describedby={
-                    fieldCount(page) > 0 ? `editor-filmstrip-fields-${page.id}` : undefined
-                  }
-                  tabIndex={currentPage()?.id === page.id ? 0 : -1}
-                  title={`Page ${workspaceIndex() + 1}`}
-                  onClick={() => selectPage(page.id)}
-                >
-                  <EditorPageCanvas
-                    page={page}
-                    runtime={props.runtime}
-                    rotation={page.rotation}
-                    scrollRoot={filmstrip}
-                    showRetry={false}
-                  />
-                  <span class="editor-review-filmstrip-number">{workspaceIndex() + 1}</span>
-                  <Show when={fieldCount(page) > 0}>
-                    <span id={`editor-filmstrip-fields-${page.id}`} class="editor-filmstrip-fields">
-                      {formatFieldCount(fieldCount(page))}
-                    </span>
-                  </Show>
-                </button>
-              );
-            }}
-          </For>
-          <span
-            class="editor-review-filmstrip-spacer"
-            style={filmstripSpacerStyle(filmstripWindow().after)}
-            aria-hidden="true"
+                  return (
+                    <button
+                      type="button"
+                      class="editor-review-filmstrip-item"
+                      classList={{ "is-active": currentPage()?.id === page.id }}
+                      aria-current={currentPage()?.id === page.id ? "page" : undefined}
+                      aria-label={`View page ${workspaceIndex() + 1}`}
+                      aria-describedby={
+                        fieldCount(page) > 0 ? `editor-filmstrip-fields-${page.id}` : undefined
+                      }
+                      tabIndex={currentPage()?.id === page.id ? 0 : -1}
+                      title={`Page ${workspaceIndex() + 1}`}
+                      onClick={() => selectPage(page.id)}
+                    >
+                      <EditorPageCanvas
+                        page={page}
+                        runtime={props.runtime}
+                        rotation={page.rotation}
+                        scrollRoot={filmstrip}
+                        showRetry={false}
+                      />
+                      <span class="editor-review-filmstrip-number">{workspaceIndex() + 1}</span>
+                      <Show when={fieldCount(page) > 0}>
+                        <span
+                          id={`editor-filmstrip-fields-${page.id}`}
+                          class="editor-filmstrip-fields"
+                        >
+                          {formatFieldCount(fieldCount(page))}
+                        </span>
+                      </Show>
+                    </button>
+                  );
+                }}
+              </For>
+              <span
+                class="editor-review-filmstrip-spacer"
+                style={filmstripSpacerStyle(filmstripWindow().after)}
+                aria-hidden="true"
+              />
+            </nav>
+          </Show>
+          <EditorButton
+            data-testid="editor-page-viewer-next"
+            class="editor-review-nav"
+            aria-label="Next page"
+            disabled={currentNavigationIndex() >= navigationPages().length - 1}
+            onClick={() => moveBy(1)}
+            icon="next"
           />
-        </nav>
-        <EditorButton
-          data-testid="editor-page-viewer-next"
-          class="editor-review-nav"
-          aria-label="Next page"
-          disabled={currentNavigationIndex() >= navigationPages().length - 1}
-          onClick={() => moveBy(1)}
-          icon="next"
-        />
-      </footer>
+        </footer>
+      </Show>
     </section>
   );
 }

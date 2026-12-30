@@ -857,7 +857,7 @@ describe("Editor", () => {
     fireEvent.click(screen.getByTestId("editor-document-view-button"));
     fireEvent.click(screen.getByTestId("editor-undo-button"));
     expect(screen.getByTestId("editor-viewer-title")).toHaveTextContent("Page 2");
-    expect(screen.getByLabelText("Document preview")).toHaveTextContent("Marked for deletion");
+    expect(screen.getByLabelText("Document preview")).toHaveTextContent("Excluded");
     expect(screen.getByTestId("editor-selection-title")).toHaveTextContent("1 selected · 1 marked");
     expect(screen.getByTestId("editor-extract-button")).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByTestId("editor-redo-button"));
@@ -1985,12 +1985,9 @@ describe("Editor", () => {
     expect(screen.getAllByRole("button", { name: /^View page \d/ })).toHaveLength(3);
     expect(screen.getByRole("toolbar", { name: "Selected pages" })).toHaveTextContent("1 selected");
     fireEvent.click(screen.getByRole("button", { name: "Rotate page 2 90 degrees" }));
-    fireEvent.click(screen.getByRole("button", { name: "Mark page 2 for deletion" }));
-    expect(screen.getByRole("button", { name: "Mark page 2 for deletion" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
-    expect(screen.getByLabelText("Document preview")).toHaveTextContent("Marked for deletion");
+    fireEvent.click(screen.getByRole("button", { name: "Exclude page 2 from download" }));
+    expect(screen.getByRole("button", { name: "Restore page 2" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Document preview")).toHaveTextContent("Excluded");
     fireEvent.click(screen.getByRole("button", { name: "Duplicate page 2" }));
     expect(screen.getByTestId("editor-viewer-title")).toHaveTextContent("Page 3");
     expect(screen.getAllByRole("button", { name: /^View page \d/ })).toHaveLength(4);
