@@ -54,30 +54,36 @@ export default function EditorSelectionBar(props: Props) {
         </Show>
       </strong>
       <div class="editor-selection-actions">
-        <EditorButton
-          data-testid="editor-rotate-left-button"
-          variant="plain"
-          icon="rotate-left"
-          aria-label={unavailable(`Rotate selected page${plural()} left 90 degrees`)}
-          title="Rotate left"
-          aria-disabled={props.busy}
-          onClick={() => !props.busy && props.onRotateLeft()}
-        />
-        <EditorButton
-          data-testid="editor-rotate-button"
-          variant="plain"
-          icon="rotate"
-          aria-label={unavailable(`Rotate selected page${plural()} right 90 degrees`)}
-          title="Rotate right"
-          aria-disabled={props.busy}
-          onClick={() => !props.busy && props.onRotateRight()}
-        />
         <EditorOverflow
           id="editor-selection-more"
           label="More selection actions"
           triggerTestId="editor-selection-more-button"
           class="editor-selection-more"
         >
+          <EditorButton
+            data-testid="editor-rotate-left-button"
+            variant="plain"
+            icon="rotate-left"
+            aria-label={unavailable(`Rotate selected page${plural()} left 90 degrees`)}
+            class="editor-selection-action"
+            title="Rotate left"
+            aria-disabled={props.busy}
+            onClick={() => !props.busy && props.onRotateLeft()}
+          >
+            <span class="editor-rotation-label">Rotate left</span>
+          </EditorButton>
+          <EditorButton
+            data-testid="editor-rotate-button"
+            variant="plain"
+            icon="rotate"
+            aria-label={unavailable(`Rotate selected page${plural()} right 90 degrees`)}
+            class="editor-selection-action"
+            title="Rotate right"
+            aria-disabled={props.busy}
+            onClick={() => !props.busy && props.onRotateRight()}
+          >
+            <span class="editor-rotation-label">Rotate right</span>
+          </EditorButton>
           <EditorButton
             data-testid="editor-select-all-button"
             class="editor-selection-action"

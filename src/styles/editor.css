@@ -1573,7 +1573,9 @@ body:has([data-page="editor"]) {
 }
 
 .editor-selection-title {
-  flex: 0 0 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--color-fg);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1587,12 +1589,13 @@ body:has([data-page="editor"]) {
 
 .editor-selection-actions {
   display: flex;
-  min-width: 0;
+  flex: none;
   align-items: center;
   gap: 0.25rem;
 }
 
 .editor-selection-action {
+  min-width: 2.75rem;
   padding-inline: 0.75rem;
 }
 
@@ -1602,6 +1605,12 @@ body:has([data-page="editor"]) {
 
 .editor-selection-clear {
   margin-left: auto;
+}
+
+@media (min-width: 48rem) {
+  .editor-rotation-label {
+    display: none;
+  }
 }
 
 /* Mid widths: the selection actions become icons with tooltips. */
