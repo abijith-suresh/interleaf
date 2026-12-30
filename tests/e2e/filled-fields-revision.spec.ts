@@ -203,7 +203,9 @@ for (const path of ["Next", "click"] as const) {
         .click();
     await input.fill("José");
     await advance();
-    await expect(page.getByRole("alert")).toContainText("A–Z");
+    await expect(page.getByRole("alert")).toContainText(
+      "“é” can’t be saved. Use one line of basic Latin text (A–Z"
+    );
     await expect(input).toBeFocused();
     await expect(input).toHaveValue("José");
     await input.fill("Morgan");

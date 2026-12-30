@@ -123,7 +123,7 @@ for (const width of [1280, 390]) {
     await hit.press("Enter");
     await input.fill("Café");
     await input.press("Enter");
-    await expect(page.getByRole("alert")).toContainText("basic Latin");
+    await expect(page.getByRole("alert")).toContainText("“é” can’t be saved.");
     await expect(input).toBeFocused();
     await input.fill("Focus");
     await page.getByRole("button", { name: "Delete text" }).press("Enter");
