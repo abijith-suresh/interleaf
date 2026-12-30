@@ -64,7 +64,6 @@ it.each(["failure", "success", "navigation", "disposal"])(
       />
     ));
     try {
-      fireEvent.click(screen.getByRole("button", { name: "Edit" }));
       const hit = await screen.findByRole("button", { name: "Edit text: Saved" });
       hit.focus();
       fireEvent.click(hit);
@@ -207,7 +206,6 @@ it("reports an open draft until it is saved, canceled, or unmounted", async () =
   const open = () => reports.at(-1);
   try {
     expect(open()).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.click(await screen.findByRole("button", { name: "Edit text: Saved" }));
     expect(open()).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -304,7 +302,6 @@ it.each(["text", "checkmark"] as const)(
       />
     ));
     try {
-      fireEvent.click(screen.getByRole("button", { name: "Edit" }));
       fireEvent.click(
         await screen.findByRole("button", {
           name: kind === "text" ? "Edit text: Saved" : "Edit checkmark",

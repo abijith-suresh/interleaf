@@ -555,11 +555,13 @@ export default function EditorPageViewer(props: Props) {
       void Effect.runPromise(Fiber.join(fiber)).then(
         (result) => {
           if (disposed) return;
+          // Keep the explanation reachable for unsupported forms and read-only widgets.
+          if (result.reason) return;
           const counts = new Map<number, number>();
-          if (!result.reason)
-            for (const widget of result.widgets)
-              if (!widget.reason)
-                counts.set(widget.pageNumber, (counts.get(widget.pageNumber) ?? 0) + 1);
+          for (const widget of result.widgets) {
+            const count = counts.get(widget.pageNumber) ?? 0;
+            counts.set(widget.pageNumber, widget.reason ? count : count + 1);
+          }
           setFieldCounts((current) => new Map(current).set(file, counts));
         },
         () => undefined
@@ -841,7 +843,11 @@ export default function EditorPageViewer(props: Props) {
                           candidate.fieldGroupId === page().fieldGroupId
                       )
                       .map((candidate) => candidate.sourcePageNumber)}
-                    onFieldChange={props.onFieldChange}
+                    onFieldChange={
+                      fieldCounts().get(page().sourceFile)?.has(page().sourcePageNumber) === false
+                        ? undefined
+                        : props.onFieldChange
+                    }
                     runtime={props.runtime}
                     toolbar={textToolbar}
                     sheetSpace={sheetSpace}

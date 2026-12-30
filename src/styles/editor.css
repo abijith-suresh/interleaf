@@ -2415,6 +2415,14 @@ body:has([data-page="editor"]) {
   touch-action: none;
 }
 
+.editor-text-layer:not(.is-editing) .editor-text-hit {
+  pointer-events: auto;
+  outline-color: transparent;
+}
+.editor-text-layer .editor-text-hit[aria-disabled="true"] {
+  pointer-events: none;
+}
+
 /* A transparent minimum target, centred on the drawn item. */
 .editor-text-hit::after,
 .editor-text-draft::after {
@@ -2458,7 +2466,8 @@ body:has([data-page="editor"]) {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .editor-text-hit:hover {
+  .editor-text-layer:not(.is-editing) .editor-text-hit:hover {
+    outline-color: var(--color-fg);
     outline-style: solid;
   }
 }

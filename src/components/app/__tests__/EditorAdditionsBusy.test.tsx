@@ -158,7 +158,6 @@ it.each([
     setPages(0, "addedText", [
       { id: "saved", text: "Before", x: 100, y: 100, fontSize: 16, rotation: 0 },
     ]);
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const hit = await screen.findByRole("button", { name: "Edit text: Before" });
     hit.focus();
     fireEvent.click(hit);

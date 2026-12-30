@@ -194,7 +194,6 @@ test("point placement, drag, cancel, independent text and checkmark history, dup
   await page.getByTestId("editor-pages-view-button").click();
   await page.getByRole("button", { name: "Duplicate page 1", exact: true }).click();
   await page.getByTestId("editor-document-view-button").click();
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await hit.click();
   await page.getByLabel("Checkmark size in points").fill("30");
   await page.getByRole("button", { name: "Save checkmark", exact: true }).click();
@@ -202,7 +201,6 @@ test("point placement, drag, cancel, independent text and checkmark history, dup
   await page.getByLabel("Text", { exact: true }).fill("Copy");
   await page.getByRole("button", { name: "Save text", exact: true }).click();
   await page.getByRole("button", { name: "Previous page", exact: true }).click();
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.getByRole("button", { name: "Edit text: Answer", exact: true })).toBeVisible();
   await hit.click();
   await expect(page.getByLabel("Checkmark size in points")).toHaveValue("16");
@@ -213,7 +211,6 @@ test("point placement, drag, cancel, independent text and checkmark history, dup
     .click();
   await page.getByTestId("editor-undo-button").click();
   await page.getByTestId("editor-document-view-button").click();
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(hit).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit text: Answer", exact: true })).toBeVisible();
 });
