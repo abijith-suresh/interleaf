@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.0.17](https://github.com/abijith-suresh/interleaf/compare/v0.0.16...v0.0.17) (2026-12-30)
+
+
+### Features
+
+* add files by drop and keep skipped files visible ([#439](https://github.com/abijith-suresh/interleaf/issues/439)) ([5318f47](https://github.com/abijith-suresh/interleaf/commit/5318f470a38b9efde45c97a1946f8fa10fb5c8bb))
+* explain PDF workflows and let visitors control the demo ([#440](https://github.com/abijith-suresh/interleaf/issues/440)) ([4c2997a](https://github.com/abijith-suresh/interleaf/commit/4c2997a5c17ddf2b4657580a0d0548ca6bda4a7a))
+* show page scope and distinct filenames for downloads ([#442](https://github.com/abijith-suresh/interleaf/issues/442)) ([6609230](https://github.com/abijith-suresh/interleaf/commit/6609230651692022e31c0d5fef7298c3c0989fdc))
+
+
+### Bug Fixes
+
+* identify unsupported characters in text and form errors ([#443](https://github.com/abijith-suresh/interleaf/issues/443)) ([f9fc2fc](https://github.com/abijith-suresh/interleaf/commit/f9fc2fc144a204bc4c6a636abc1af808d736503f))
+* keep selection actions reachable on narrow screens ([#436](https://github.com/abijith-suresh/interleaf/issues/436)) ([7a6fdb6](https://github.com/abijith-suresh/interleaf/commit/7a6fdb6346fb70f6b1ab41383d04239e91c6104d))
+* save valid form answers before switching fields ([#437](https://github.com/abijith-suresh/interleaf/issues/437)) ([3b00c59](https://github.com/abijith-suresh/interleaf/commit/3b00c598ad5b6f584e15ab51f21e4ef5714eb6d0))
+
 ## [0.0.16](https://github.com/abijith-suresh/interleaf/compare/v0.0.15...v0.0.16) (2026-11-19)
 
 
