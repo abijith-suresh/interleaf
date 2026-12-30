@@ -3,11 +3,12 @@ import { MAX_TEXT_SIZE, MIN_TEXT_SIZE } from "../constants";
 import { normalizeQuarterTurn } from "../controllers/text-geometry";
 import type { AddedText, PageGeometry } from "../types/interfaces";
 
+import { unsupportedCharacterMessage } from "../utils/printable-text";
+
 export function measureAddedText(text: AddedText, geometry: PageGeometry, font: PDFFont) {
   if (!text.text.trim()) throw new Error("Enter text before saving.");
-  if (!/^[\x20-\x7e]+$/.test(text.text)) {
-    throw new Error("Use one line of basic Latin letters, numbers, and punctuation.");
-  }
+  const problem = unsupportedCharacterMessage(text.text);
+  if (problem) throw new Error(problem);
   if (
     ![text.x, text.y, text.fontSize, geometry.userUnit, ...geometry.bounds].every(
       Number.isFinite

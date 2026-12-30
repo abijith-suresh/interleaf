@@ -22,8 +22,9 @@ import {
 } from "pdf-lib";
 import type { FieldAnswer, PDFFields, TextFieldWidget } from "../types/interfaces";
 
+import { unsupportedCharacterMessage } from "../utils/printable-text";
+
 const N = PDFName.of;
-const LATIN = /^[\x20-\x7e]*$/;
 const ALLOWED_FLAGS = 2 | 4 | 0x400000 | 0x800000;
 const UNAVAILABLE = "This field is read-only in the editor.";
 const FONT_SIZE = 12;
@@ -280,7 +281,8 @@ function scan(doc: PDFDocument): { fields: Field[]; reason?: string } {
       if (chain.some((node) => value(node, "A") || value(node, "AA") || value(node, "RV")))
         field.reason = UNAVAILABLE;
       field.text = type === N("Tx") ? string(inherited(chain, "V")) : "";
-      if (!LATIN.test(field.text)) field.reason = "This field uses unsupported text.";
+      if (unsupportedCharacterMessage(field.text))
+        field.reason = "This field uses unsupported text.";
       const maximum = number(inherited(chain, "MaxLen"));
       if (maximum !== undefined && (!Number.isSafeInteger(maximum) || maximum <= 0))
         throw Error("Invalid text length limit.");
@@ -414,8 +416,8 @@ export async function applyFieldAnswers(
     seen.add(answer.fieldRef);
     const field = result.fields.find((field) => field.ref.toString() === answer.fieldRef);
     if (!field || field.reason) throw Error(field?.reason ?? "This field is unavailable.");
-    if (!LATIN.test(answer.value))
-      throw Error("Use one line of basic Latin text (A–Z, a–z, numbers and US keyboard symbols).");
+    const problem = unsupportedCharacterMessage(answer.value);
+    if (problem) throw Error(problem);
     if (field.maxLength !== undefined && answer.value.length > field.maxLength)
       throw Error(`Use at most ${field.maxLength} characters.`);
     for (const widget of field.widgets.filter((widget) => pageNumbers.includes(widget.page))) {
