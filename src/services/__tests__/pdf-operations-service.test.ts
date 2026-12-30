@@ -179,7 +179,9 @@ describe("PDFOperationsService", () => {
       );
       const output = await PDFDocument.load(result.data);
 
-      expect(result.suggestedFileName).toBe("source-edited.pdf");
+      expect(result.suggestedFileName).toBe(
+        selectedIndices ? "source-pages-4-1.pdf" : "source-edited.pdf"
+      );
       expect(output.getPages().map((page) => [page.getWidth(), page.getHeight()])).toEqual(
         expectedSizes
       );
@@ -212,7 +214,7 @@ describe("PDFOperationsService", () => {
     ]);
   });
 
-  it("names a merged export after the first exported page's source", async () => {
+  it("names a combined export by output size regardless of source order", async () => {
     const report = await createPdfFile("report-6p.PDF", [{ width: 120, height: 240 }]);
     const appendix = await createPdfFile("appendix.pdf", [{ width: 360, height: 480 }]);
     const pages = [createPageState(appendix, 1), createPageState(report, 1)];
@@ -220,8 +222,8 @@ describe("PDFOperationsService", () => {
     const merged = await Effect.runPromise(service.buildPDF([pages[1], pages[0]]));
     const appendixFirst = await Effect.runPromise(service.buildPDF(pages));
 
-    expect(merged.suggestedFileName).toBe("report-6p-edited.pdf");
-    expect(appendixFirst.suggestedFileName).toBe("appendix-edited.pdf");
+    expect(merged.suggestedFileName).toBe("combined-2-pages.pdf");
+    expect(appendixFirst.suggestedFileName).toBe("combined-2-pages.pdf");
   });
 
   it("places PNG and JPEG images on A4 pages in selection order", async () => {

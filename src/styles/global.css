@@ -275,18 +275,18 @@ body {
 /* Hero: "home" puts the copy beside the editor on the mat; "page" stacks a
    title over one lede for every inner page. */
 .marketing-hero-home {
-  padding-block: 4.5rem var(--section-gap);
+  padding-block: 3.5rem clamp(3rem, 5vw, 4.5rem);
 }
 
 .marketing-hero-page {
-  padding-block: 4.5rem 3rem;
+  padding-block: 3.5rem 3rem;
 }
 
 .marketing-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   align-items: center;
-  gap: 4.5rem;
+  gap: clamp(3rem, 6vw, 5rem);
 }
 
 .marketing-hero-primary,
@@ -297,7 +297,8 @@ body {
 @media (max-width: 63.99rem) {
   .marketing-hero-home .marketing-hero-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 3rem;
+    max-width: 40rem;
+    gap: 2rem;
   }
 }
 
@@ -307,6 +308,7 @@ body {
   color: var(--color-fg);
   text-wrap: balance;
   @apply text-display-1;
+  font-size: clamp(3.5rem, 5.35vw, 4.5rem);
 }
 
 .marketing-lede {
@@ -332,7 +334,7 @@ body {
 }
 
 /* The one primary action: the ink button, as in the editor. It is the
-   editor link in the header, the home hero, and the closing section. */
+   editor link in the header and the home hero. */
 .marketing-button {
   position: relative;
   display: inline-flex;
@@ -380,7 +382,7 @@ body {
 }
 
 .marketing-section-head {
-  margin-bottom: 3rem;
+  margin-bottom: 1.5rem;
 }
 
 .marketing-section-title {
@@ -391,23 +393,6 @@ body {
   @apply text-display-2;
 }
 
-/* A heading over a group of cards or questions. */
-.marketing-subhead {
-  margin: 0 0 1.5rem;
-  color: var(--color-fg);
-  @apply text-display-3;
-}
-
-/* Cards and row lists: sheets on the paper, edged with one hairline. */
-.marketing-card,
-.marketing-rows {
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-}
-
-/* Rows: one card, with a marker, a title, and a body in each row and a
-   full-bleed line between rows. */
 .marketing-rows {
   margin: 0;
   padding: 0;
@@ -457,20 +442,11 @@ body {
 
 /* Reading pages (FAQ, Privacy, Terms): one sheet as wide as the page,
    lying on the mat. On wide screens each section's heading hangs in the
-   left margin beside its content, which keeps a readable measure. The
-   closing band below carries on the same mat. */
+   left margin beside its content, which keeps a readable measure. */
 .reading-mat {
   --mat-x: 0px;
   @apply mat;
   padding-block: calc(24px + 3.5rem) 3.5rem;
-}
-
-.reading-mat + .marketing-cta {
-  --mat-y: 0px;
-}
-
-.reading-mat + .marketing-cta .marketing-cta-inner {
-  padding-top: 0;
 }
 
 .reading-sheet {
@@ -554,41 +530,9 @@ body {
   }
 }
 
-/* The closing section: one wide sheet lying on the mat. */
-.marketing-cta {
-  @apply mat;
-  --mat-x: 0px;
-}
-
-.marketing-cta-inner {
-  padding-block: calc(24px + 3.5rem) 3.5rem;
-}
-
-.marketing-cta-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem 3rem;
-  padding: 3rem;
-  border-radius: var(--radius-page);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-page);
-  color: var(--color-fg);
-}
-
-.marketing-cta .marketing-section-title {
-  max-width: none;
-}
-
-.marketing-cta-copy {
-  margin: 1rem 0 0;
-  color: var(--color-fg-muted);
-  @apply text-body-lg;
-}
-
 @media (max-width: 47.99rem) {
   .marketing-hero-home {
-    padding-top: 3rem;
+    padding-top: 2.25rem;
   }
 
   .marketing-hero-page {
@@ -596,10 +540,11 @@ body {
   }
 
   .marketing-hero-title {
-    font-size: 2.875rem;
+    font-size: clamp(2.375rem, 11vw, 3.5rem);
   }
 
   .marketing-lede {
+    margin-top: 1.125rem;
     font-size: 1.125rem;
     line-height: 1.75rem;
   }
@@ -609,8 +554,7 @@ body {
   }
 
   /* On phones the main actions span the column, so they line up. */
-  .marketing-hero-primary .marketing-button,
-  .marketing-cta-card .marketing-button {
+  .marketing-hero-primary .marketing-button {
     width: 100%;
   }
 
@@ -620,19 +564,9 @@ body {
     padding: 1.25rem;
   }
 
-  .marketing-row-body {
+  .marketing-row .marketing-row-body {
     grid-column: 2;
     padding-top: 0.5rem;
-  }
-
-  .marketing-cta-inner {
-    padding-block: calc(24px + 2.25rem) 2.25rem;
-  }
-
-  .marketing-cta-card {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 1.75rem 1.5rem;
   }
 }
 
@@ -951,7 +885,7 @@ body {
 
 @media (min-width: 768px) {
   .footer-main {
-    grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 1.2fr);
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 3rem;
   }
 

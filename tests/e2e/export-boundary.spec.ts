@@ -84,7 +84,6 @@ test("retained forms and saved text/checkmarks keep pixels and physical geometry
   expect(result.native.pageObjects).toBe(3);
   expect(result.native.orphanKids).toBe(false);
 });
-// Extract to PDF sits under More selection actions on phones.
 async function extractSelection(page: Page) {
   await clickSelectionAction(page, "editor-extract-button");
 }
@@ -108,7 +107,9 @@ test("an unsupported linked choice export offers no partial download", async ({ 
   await expect(page.getByTestId("editor-toast")).toHaveText(
     "linked-choices.pdf: This PDF has linked choice fields that cannot be preserved in this export. Extract pages from other files, or remove this file, then try again."
   );
+  await page.getByTestId("editor-download-menu-button").click();
   await expect(page.getByTestId("editor-extract-button")).toHaveAttribute("aria-disabled", "false");
+  await page.keyboard.press("Escape");
   expect(downloads).toEqual([]);
 });
 
@@ -137,7 +138,9 @@ test("merged linked-choice error names the source and permits safe recovery", as
     "radio-source.pdf: This PDF has linked choice fields that cannot be preserved in this export. Extract pages from other files, or remove this file, then try again.";
   await expect(page.getByTestId("editor-status-message")).toHaveText(message);
   await expect(page.getByTestId("editor-toast")).toHaveText(message);
+  await page.getByTestId("editor-download-menu-button").click();
   await expect(page.getByTestId("editor-extract-button")).toHaveAttribute("aria-disabled", "false");
+  await page.keyboard.press("Escape");
   expect(downloads).toEqual([]);
   await tiles.nth(3).click();
   await tiles.nth(1).click();

@@ -4,7 +4,13 @@ import { createJpegFile, createPngFile } from "../../src/services/__tests__/pdf-
 import { captureDownload } from "./fixtures/download";
 import { expectDocumentReady } from "./fixtures/editor";
 import { blankPdf, encryptedFixture, filePayload } from "./fixtures/files";
-import { clickAddFiles, downloadDocument, openFiles, revealPageZoom } from "./fixtures/toolbar";
+import {
+  clickAddFiles,
+  clickSelectionAction,
+  downloadDocument,
+  openFiles,
+  revealPageZoom,
+} from "./fixtures/toolbar";
 
 async function source(name: string, widths: number[]) {
   return blankPdf(
@@ -20,7 +26,7 @@ async function downloadPDF(page: Page) {
 
 async function extractPDF(page: Page) {
   const { bytes: pngBytes } = await captureDownload(page, () =>
-    page.getByTestId("editor-extract-button").click()
+    clickSelectionAction(page, "editor-extract-button")
   );
   return PDFDocument.load(pngBytes);
 }
@@ -68,7 +74,7 @@ test("Download exports the whole document; Extract and Escape act on the selecti
   await expect(bar).toBeVisible();
   await expect(page.getByTestId("editor-selection-status")).toHaveText("2 pages selected.");
   await page.getByRole("button", { name: "Mark page 3 for deletion", exact: true }).click();
-  await expect(page.getByTestId("editor-page-count")).toHaveText("3 pages, 1 marked");
+  await expect(page.getByTestId("editor-page-count")).toHaveText("2 included · 1 excluded");
 
   await page.getByTestId("editor-document-view-button").click();
   await expect(page.getByTestId("editor-viewer-title")).toHaveText("Page 3");
@@ -77,7 +83,7 @@ test("Download exports the whole document; Extract and Escape act on the selecti
     page.getByRole("navigation", { name: "Document pages" }).getByRole("button")
   ).toHaveCount(3);
   await expect(page.getByLabel("Document preview")).toContainText("Excluded");
-  await expect(page.getByTestId("editor-selection-title")).toHaveText("2 selected · 1 marked");
+  await expect(page.getByTestId("editor-selection-title")).toHaveText("2 selected · 1 excluded");
   const whole = await downloadPDF(page);
   expect(whole.getPages().map((p) => p.getWidth())).toEqual([400, 420]);
   const extracted = await extractPDF(page);

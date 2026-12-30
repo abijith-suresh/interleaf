@@ -181,6 +181,7 @@ interface ItemProps {
   label: string;
   ariaLabel: string;
   hint?: string;
+  description?: string;
   disabled: boolean;
   onSelect: () => void;
 }
@@ -195,6 +196,7 @@ export function EditorMenuItem(props: ItemProps) {
       data-testid={props.testId}
       aria-disabled={props.disabled}
       aria-label={props.ariaLabel}
+      aria-description={props.description}
       title={props.ariaLabel}
       class="editor-menu-item"
       variant="plain"

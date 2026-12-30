@@ -157,6 +157,7 @@ export default function Editor() {
   const [activePageId, setActivePageId] = createSignal<string | null>(null);
   const [draftOpen, setDraftOpen] = createSignal(false);
   const [operation, setOperation] = createSignal<EditorOperation>("idle");
+  const [skippedFiles, setSkippedFiles] = createSignal<string[]>([]);
   const [filesNotice, setFilesNotice] = createSignal("");
   const [statusMessage, setStatusMessage] = createSignal("Your files never leave your device.");
   const [toasts, setToasts] = createSignal<Toast[]>([]);
@@ -167,7 +168,7 @@ export default function Editor() {
   const pageCountLabel = () => {
     if (pages.length === 0) return "No pages";
     if (markedPageCount() === 0) return formatPageCount(pages.length);
-    return `${pages.length} pages, ${markedPageCount()} marked`;
+    return `${activePageCount()} included · ${markedPageCount()} excluded`;
   };
   const pageStatusSummary = () => `${pageCountLabel()}.`;
   const selectedActivePageCount = () =>
@@ -540,6 +541,9 @@ export default function Editor() {
         editorRoot.querySelector<HTMLButtonElement>(`[data-view="${workspaceView()}"]`)?.focus();
       }
     };
+    // Files take precedence over a tile's internal reorder handler.
+    editorRoot.addEventListener("dragover", acceptWorkspaceDrop, true);
+    editorRoot.addEventListener("drop", acceptWorkspaceDrop, true);
     document.addEventListener("keydown", handleHistoryKeyDown);
     document.addEventListener("keydown", handleSelectionEscape);
     document.addEventListener("focusin", rememberFocus);
@@ -548,6 +552,8 @@ export default function Editor() {
     // including pages that undo could still bring back.
     onCleanup(guardLeave(() => !disposed && (pages.length > 0 || history().undo.length > 0)));
     onCleanup(() => {
+      editorRoot.removeEventListener("dragover", acceptWorkspaceDrop, true);
+      editorRoot.removeEventListener("drop", acceptWorkspaceDrop, true);
       document.removeEventListener("keydown", handleHistoryKeyDown);
       document.removeEventListener("keydown", handleSelectionEscape);
       document.removeEventListener("focusin", rememberFocus);
@@ -812,6 +818,7 @@ export default function Editor() {
             commitWorkspaceFiles(loadedFiles, phase() === "upload");
             committed = true;
             if (outcome) {
+              setSkippedFiles((previous) => [...previous, ...skipped.map(describeSkippedFile)]);
               dispatchToast(outcome, "error");
               setStatusMessage(outcome);
             } else {
@@ -846,6 +853,17 @@ export default function Editor() {
   function changeFilePickerOpen(open: boolean): void {
     setFilePickerOpen(open);
     if (open) window.addEventListener("focus", () => setFilePickerOpen(false), { once: true });
+  }
+
+  function acceptWorkspaceDrop(event: DragEvent) {
+    if (phase() !== "edit" || !pages.length || !event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const blocked = isBusy() || filePickerOpen() || document.querySelector("dialog[open]");
+    event.dataTransfer.dropEffect = blocked ? "none" : "copy";
+    if (blocked || event.type !== "drop") return;
+    const files = Array.from(event.dataTransfer.files);
+    if (files.length) afterDraft(() => loadFilesIntoWorkspace(files, "add"));
   }
 
   function requestAddFiles(): void {
@@ -1264,6 +1282,7 @@ export default function Editor() {
       if (disposed) return;
       downloadPDF(result);
       setStatusMessage("Export started.");
+      dispatchToast(`Download started · ${formatPageCount(totalPages)}`, "success");
     } catch (error) {
       if (disposed) return;
       const exportConstraint =
@@ -1315,6 +1334,7 @@ export default function Editor() {
       if (disposed) return;
       downloadFile(result, "application/zip");
       setStatusMessage("Export started.");
+      dispatchToast(`Download started · ${formatPageCount(totalPages)}`, "success");
     } catch (error) {
       if (disposed) return;
       const message =
@@ -1564,6 +1584,17 @@ export default function Editor() {
         aria-label="Notifications"
         class="editor-toast-region"
       >
+        <Show
+          when={
+            operation() === "building" ||
+            operation() === "exporting-images" ||
+            operation() === "compressing"
+          }
+        >
+          <div class="editor-toast editor-toast-info" aria-hidden="true">
+            {statusMessage()}
+          </div>
+        </Show>
         <For each={toasts()}>
           {(toast) => (
             <Show
@@ -1696,6 +1727,10 @@ export default function Editor() {
               onOpenFiles={() => afterDraft(() => setFilesOpen(true))}
               onUndo={() => restoreOrganization("undo")}
               onRedo={() => restoreOrganization("redo")}
+              selectedCount={selectedIndices().size}
+              selectedActiveCount={selectedActivePageCount()}
+              onExtract={() => afterDraft(handleExtract)}
+              onExportSelectedImages={() => afterDraft(handleExportSelectedImages)}
               onDownload={() => afterDraft(handleDownload)}
               onExportImages={() => afterDraft(handleExportImages)}
               onCompress={() => afterDraft(handleCompress)}
@@ -1715,8 +1750,6 @@ export default function Editor() {
                 onRotateRight={() => afterDraft(() => handleRotateSelected("right"))}
                 onDuplicate={() => afterDraft(handleDuplicateSelected)}
                 onDelete={() => afterDraft(handleDeleteSelected)}
-                onExtract={() => afterDraft(handleExtract)}
-                onExportImages={() => afterDraft(handleExportSelectedImages)}
               />
             </Show>
             <p
@@ -1859,6 +1892,10 @@ export default function Editor() {
               busy={isBusy()}
               files={workspaceFiles()}
               notice={filesNotice()}
+              skipped={skippedFiles()}
+              onDismissSkipped={() => {
+                setSkippedFiles([]);
+              }}
               onClose={closeFilesDialog}
               onSelectFile={handleWorkspaceFileClick}
               onRemoveFile={handleRemoveWorkspaceFile}

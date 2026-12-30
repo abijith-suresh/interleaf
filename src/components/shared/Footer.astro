@@ -9,11 +9,11 @@ const base = import.meta.env.BASE_URL;
     <div class="footer-main">
       <div class="footer-brand">
         <a href={base} class="footer-brand-link" aria-label="Interleaf home"><Wordmark /></a>
-        <p>Document work, kept in your browser.</p>
         <p class="footer-copyright">&copy; {new Date().getFullYear()} Interleaf</p>
       </div>
 
       <nav class="footer-links" aria-label="Footer navigation">
+        <a href={`${base}app`} class="footer-link marketing-link">Open editor</a>
         <a href={`${base}features`} class="footer-link marketing-link">Features</a>
         <a href={`${base}faq`} class="footer-link marketing-link">FAQ</a>
         <a href={`${base}privacy`} class="footer-link marketing-link">Privacy</a>

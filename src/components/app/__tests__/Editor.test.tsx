@@ -126,9 +126,10 @@ async function downloadWholePDF() {
 
 // Extract to PDF builds the selection. Without one, Download builds every page.
 async function exportCurrent() {
-  const extract = screen.queryByTestId("editor-extract-button");
-  if (extract) fireEvent.click(extract);
-  else await downloadWholePDF();
+  await openDownloadMenu();
+  fireEvent.click(
+    screen.queryByTestId("editor-extract-button") ?? screen.getByTestId("editor-download-button")
+  );
 }
 
 async function openPDF(file = makeFile()) {
@@ -858,7 +859,10 @@ describe("Editor", () => {
     fireEvent.click(screen.getByTestId("editor-undo-button"));
     expect(screen.getByTestId("editor-viewer-title")).toHaveTextContent("Page 2");
     expect(screen.getByLabelText("Document preview")).toHaveTextContent("Excluded");
-    expect(screen.getByTestId("editor-selection-title")).toHaveTextContent("1 selected · 1 marked");
+    expect(screen.getByTestId("editor-selection-title")).toHaveTextContent(
+      "1 selected · 1 excluded"
+    );
+    await openDownloadMenu();
     expect(screen.getByTestId("editor-extract-button")).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByTestId("editor-redo-button"));
     expect(screen.getByTestId("editor-extract-button")).toHaveAttribute("aria-disabled", "false");
@@ -1521,8 +1525,6 @@ describe("Editor", () => {
       "Rotate selected page right 90 degrees",
       "Duplicate selected page",
       "Mark for deletion",
-      "Extract to PDF",
-      "Export PNG as a ZIP archive",
     ]) {
       expect(screen.getByRole("button", { name })).toHaveAttribute("aria-disabled", "false");
     }
@@ -1652,10 +1654,10 @@ describe("Editor", () => {
     await waitFor(() =>
       expect(screen.getAllByRole("button", { name: /^Restore page [0-9]+$/ })).toHaveLength(3)
     );
-    expect(screen.getByTestId("editor-status-bar")).toHaveTextContent("3 pages, 3 marked.");
-    expect(screen.getByTestId("editor-page-count")).toHaveTextContent("3 pages, 3 marked");
-    expect(screen.getByTestId("editor-extract-button")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByTestId("editor-status-bar")).toHaveTextContent("0 included · 3 excluded.");
+    expect(screen.getByTestId("editor-page-count")).toHaveTextContent("0 included · 3 excluded");
     await openDownloadMenu();
+    expect(screen.getByTestId("editor-extract-button")).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByTestId("editor-download-button")).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByTestId("editor-export-images-button")).toHaveAttribute(
       "aria-disabled",
@@ -1906,10 +1908,14 @@ describe("Editor", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("editor-selection-title")).toHaveTextContent(
-        "2 selected · 1 marked"
+        "2 selected · 1 excluded"
       );
-      expect(screen.getByTestId("editor-extract-button")).toHaveTextContent("Extract to PDF");
-      expect(screen.getByTestId("editor-extract-button")).toHaveAccessibleName("Extract to PDF");
+    });
+    await openDownloadMenu();
+    await waitFor(() => {
+      expect(screen.getByTestId("editor-extract-button")).toHaveAccessibleName(
+        "Selected PDF · 1 included · 1 excluded"
+      );
     });
     expect(screen.getByTestId("editor-delete-button")).toHaveTextContent("Mark for deletion");
     fireEvent.click(screen.getByTestId("editor-delete-button"));
@@ -1917,7 +1923,7 @@ describe("Editor", () => {
       expect(screen.getByRole("button", { name: "Restore page 1" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Restore page 2" })).toBeInTheDocument();
       expect(screen.getByTestId("editor-selection-title")).toHaveTextContent(
-        "2 selected · 2 marked"
+        "2 selected · 2 excluded"
       );
       expect(screen.getByTestId("editor-delete-button")).toHaveTextContent("Restore");
     });
@@ -1954,6 +1960,7 @@ describe("Editor", () => {
 
     fireEvent.click(tiles[1]);
     await waitFor(() => expect(tiles[1].getAttribute("aria-pressed")).toBe("true"));
+    await openDownloadMenu();
     fireEvent.click(screen.getByTestId("editor-export-selected-images-button"));
     await waitFor(() => expect(downloadFile).toHaveBeenCalledTimes(1));
     expect(downloadFile).toHaveBeenCalledWith(
@@ -2068,6 +2075,7 @@ describe("Editor", () => {
     expect(downloadPDF).not.toHaveBeenCalled();
     fireEvent.click(getPages()[0]);
     fireEvent.click(getPages()[1]);
+    await openDownloadMenu();
     fireEvent.click(screen.getByTestId("editor-extract-button"));
     await waitFor(() => expect(downloadPDF).toHaveBeenCalledOnce());
     expect(pdfOperationsMocks.buildPDF.mock.calls[1][1].selectedIndices).toEqual([0, 1]);
@@ -2116,6 +2124,7 @@ describe("Editor", () => {
       "false",
       "true",
     ]);
+    await openDownloadMenu();
     fireEvent.click(screen.getByTestId("editor-extract-button"));
     await waitFor(() => expect(downloadPDF).toHaveBeenCalledOnce());
     expect(pdfOperationsMocks.buildPDF.mock.calls[0][1].selectedIndices).toEqual([0, 3]);

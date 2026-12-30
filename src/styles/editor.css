@@ -976,6 +976,33 @@ body:has([data-page="editor"]) {
   @apply text-display-3;
 }
 
+.editor-files-notice {
+  margin: 0;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  max-height: 25dvh;
+  background: var(--color-subtle);
+  @apply text-body-sm;
+}
+
+.editor-files-notice:not(:empty) {
+  padding: 0.75rem 1.25rem;
+}
+
+.editor-skipped {
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-fg);
+  @apply text-body-sm;
+}
+
+.editor-skipped p {
+  margin: 0.5rem 0;
+}
+
 .editor-files-dialog-body {
   min-height: 0;
   flex: 1;
@@ -1763,7 +1790,7 @@ body:has([data-page="editor"]) {
   right: 0;
   z-index: 40;
   width: min(18rem, calc(100vw - 1rem));
-  max-height: min(24rem, calc(100dvh - 5rem));
+  max-height: calc(100dvh - 5rem);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1775,8 +1802,12 @@ body:has([data-page="editor"]) {
   }
 }
 
+.editor-menu-caption:not(:first-child) {
+  border-top: 1px solid var(--color-line);
+  padding-top: 0.625rem;
+}
 .editor-menu-caption {
-  display: none;
+  font-weight: 600;
   margin: 0;
   padding: 0.25rem 0.5rem;
   color: var(--color-fg-muted);

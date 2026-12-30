@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { Zip, ZipPassThrough } from "fflate";
 import type { PageState, PDFError, PDFImageExportResult } from "../types/interfaces";
 import { activePages, PDFNoPagesError, PDFProcessingError } from "../types/interfaces";
-import { fileStem } from "../utils/file-names";
+import { exportFileName } from "../utils/file-names";
 import { processingError } from "./pdf-errors";
 import type { PDFBuildOptions } from "./pdf-operations-service";
 import type { PDFService } from "./pdf-service";
@@ -11,14 +11,6 @@ const IMAGE_EXPORT_SCALE = 2;
 export const IMAGE_EXPORT_MAX_PIXELS = 16_000_000;
 const MAX_IMAGE_ARCHIVE_BYTES = 128 * 1024 * 1024;
 const IMAGE_EXPORT_LIMIT_MESSAGE = "Image export is too large. Export fewer pages and try again.";
-
-function archiveFileName(pages: readonly PageState[]): string {
-  const sourceFiles = new Set(pages.map((page) => page.sourceFile));
-  if (sourceFiles.size !== 1) return "interleaf-images.zip";
-
-  const [sourceFile] = sourceFiles;
-  return `${fileStem(sourceFile?.name ?? "")}-images.zip`;
-}
 
 function imageFileName(index: number): string {
   return `page-${String(index + 1).padStart(3, "0")}.png`;
@@ -155,7 +147,10 @@ export class PDFImageExportService {
               : processingError("zip-images", pagesToExport[0].sourceFile, cause),
         });
 
-        return { data, suggestedFileName: archiveFileName(pagesToExport) };
+        return {
+          data,
+          suggestedFileName: exportFileName(pages, pagesToExport, options.selectedIndices, "png"),
+        };
       })
     );
   }
