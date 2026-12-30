@@ -25,7 +25,7 @@ async function draftAt(page: Page, tool: "Add text" | "Add checkmark", x = 0.4, 
   if (!box) throw new Error("Missing page");
   await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
 }
-const toolNames = ["View", "Add text", "Add checkmark", "Fill fields", "Edit"];
+const toolNames = ["View", "Add text", "Add checkmark", "Fill fields"];
 // An open draft swaps the page tools out of the bar, so read them even while hidden.
 const hidden = { includeHidden: true } as const;
 async function pressed(page: Page) {
@@ -72,17 +72,17 @@ test("one tool is pressed while drafting, after cancel, and after a page change"
   await page.getByRole("button", { name: "Save text", exact: true }).click();
   await expectDocumentReady(page);
   await revealDocumentTools(page);
-  await expectPressed(page, "Edit");
+  await expectPressed(page, "View");
   await page.getByRole("button", { name: "Edit text: Saved", exact: true }).click();
-  await expectPressed(page, "Edit");
+  await expectPressed(page, "Add text");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await revealDocumentTools(page);
-  await expectPressed(page, "Edit");
+  await expectPressed(page, "View");
   await draftAt(page, "Add checkmark", 0.6, 0.7);
   await expectPressed(page, "Add checkmark");
   await page.getByLabel("Checkmark size in points").press("Escape");
   await revealDocumentTools(page);
-  await expectPressed(page, "Edit");
+  await expectPressed(page, "View");
   await page.getByRole("button", { name: "Next page", exact: true }).click();
   await expectDocumentReady(page);
   await revealDocumentTools(page);
@@ -110,8 +110,6 @@ async function placeBoth(page: Page) {
   await draftAt(page, "Add checkmark", 0.5, 0.7);
   await page.getByRole("button", { name: "Save checkmark", exact: true }).click();
   await expectDocumentReady(page);
-  await revealDocumentTools(page);
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
 }
 
 test("placed text and checkmarks have a centred 24px minimum hit area", async ({ page }) => {
@@ -280,3 +278,32 @@ test("one page needs no filmstrip or page navigation", async ({ page }) => {
   await expect(page.getByRole("navigation", { name: "Document pages" })).toHaveCount(0);
   await expect(page.getByTestId("editor-page-viewer-next")).toHaveCount(0);
 });
+for (const kind of ["text", "checkmark"] as const) {
+  test(`move saved ${kind} with two taps and undo`, async ({ browser }) => {
+    const context = await browser.newContext({
+      hasTouch: true,
+      viewport: { width: 390, height: 844 },
+    });
+    const page = await context.newPage();
+    await blankPages(page);
+    await draftAt(page, kind === "text" ? "Add text" : "Add checkmark", 0.25, 0.28);
+    if (kind === "text") await page.getByLabel("Text", { exact: true }).fill("Here");
+    const save = page.getByRole("button", { name: `Save ${kind}`, exact: true });
+    await save.click();
+    await expectDocumentReady(page);
+    const item = page.locator(".editor-text-hit");
+    const before = await item.getAttribute("style");
+    await item.tap();
+    await page.getByRole("button", { name: `Move ${kind}`, exact: true }).tap();
+    const frame = await page.locator(".editor-review-page").boundingBox();
+    if (!frame) throw Error("Missing preview");
+    await page.touchscreen.tap(frame.x + frame.width * 0.65, frame.y + frame.height * 0.42);
+    await save.tap();
+    await expectDocumentReady(page);
+    await expect(item).toBeVisible();
+    expect(await item.getAttribute("style")).not.toBe(before);
+    await page.getByTestId("editor-undo-button").tap();
+    await expect(item).toHaveAttribute("style", before ?? "");
+    await context.close();
+  });
+}

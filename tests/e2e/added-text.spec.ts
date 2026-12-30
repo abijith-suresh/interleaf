@@ -110,6 +110,8 @@ for (const width of [1280, 390]) {
     await expect(hit).toBeFocused();
     if (width === 1280) {
       await page.keyboard.press("Tab");
+      await expect(page.getByRole("button", { name: "Fill field: Original field" })).toBeFocused();
+      await page.keyboard.press("Tab");
       await expect(page.getByRole("button", { name: "View", exact: true })).toBeFocused();
     }
     const input = page.getByLabel("Text", { exact: true });
@@ -288,13 +290,11 @@ test("point placement, validation, editing, movement, rotation and history retai
   await page.getByTestId("editor-pages-view-button").click();
   await page.getByRole("button", { name: "Duplicate page 1", exact: true }).click();
   await page.getByTestId("editor-document-view-button").click();
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByRole("button", { name: "Edit text: Changed", exact: true }).click();
   await page.getByLabel("Text", { exact: true }).fill("Copy");
   await page.getByRole("button", { name: "Save text", exact: true }).click();
   await page.getByRole("button", { name: "Previous page", exact: true }).click();
   await expect(page.getByTestId("editor-viewer-title")).toHaveText("Page 1");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.getByRole("button", { name: "Edit text: Changed", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -324,12 +324,10 @@ test("cancel, deletion, compression after undo, source restoration, and input sh
   await expect(page.getByRole("menuitem", { name: /Compress/ })).toBeEnabled();
   await page.keyboard.press("Escape");
   await page.getByTestId("editor-redo-button").click();
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByRole("button", { name: "Edit text: Added text", exact: true }).click();
   await page.getByRole("button", { name: "Delete text" }).click();
   await expect(page.getByRole("button", { name: /Edit text:/ })).toHaveCount(0);
   await page.getByTestId("editor-undo-button").click();
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Edit text: Added text", exact: true })
   ).toBeVisible();
@@ -339,7 +337,6 @@ test("cancel, deletion, compression after undo, source restoration, and input sh
     .click();
   await page.getByTestId("editor-undo-button").click();
   await page.getByTestId("editor-document-view-button").click();
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Edit text: Added text", exact: true })
   ).toBeVisible();
@@ -377,8 +374,6 @@ for (const [width, height] of [
     await page.mouse.up();
     expect(await stage.evaluate((el) => [el.scrollLeft, el.scrollTop])).not.toEqual(beforePan);
     await expect(page.getByLabel("Text", { exact: true })).toHaveCount(0);
-    await revealDocumentTools(page);
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
     expect(
       await page
         .locator(".editor-text-hit")

@@ -29,14 +29,14 @@ The active product supports:
 - locally rendered page thumbnails for inspection before export
 - organizing and reading in persistent Pages and Document views within one workspace
 - reviewing pages one at a time with previous/next navigation, direct page jumps and a collapsible filmstrip
-- adding, selecting, editing, dragging, rotating, and deleting one-line printable basic Latin text in Document view, using Helvetica
+- adding, selecting, editing, dragging, repositioning by tap, rotating, and deleting one-line printable basic Latin text in Document view, using Helvetica
 - undoing and redoing saved text changes within the same session history
 - including saved text in page previews, thumbnails, PDF downloads, and PNG exports
 - filling supported visible, printable, embedded, unencrypted, single-line PDF text fields in Document view with printable basic Latin answers and Helvetica appearances
 - keeping linked original text widgets on one answer, while duplicated logical pages have independent answers
 - applying valid answers when changing fields, saving and clearing answers, with session undo and redo, and including them in page previews, thumbnails, PDF downloads, and PNG exports
 - enforcing inherited text length limits and rejecting answers that do not fit every linked widget
-- manually adding, selecting, moving, resizing, rotating, and deleting vector checkmarks in Document view for flat or scanned forms
+- manually adding, selecting, moving by drag or tap, resizing, rotating, and deleting vector checkmarks in Document view for flat or scanned forms
 - undoing and redoing saved checkmark changes, and including saved checkmarks in page previews, thumbnails, PDF downloads, and PNG exports
 - zooming page previews up to 4 times their fitted size, with pinch, drag, scroll, and keyboard panning
 - losslessly compressing an untouched, single uploaded PDF in the browser

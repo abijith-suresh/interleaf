@@ -95,6 +95,7 @@ export default function EditorAdditionsEditor(props: Props) {
   const [draft, setDraft] = createSignal<Addition>();
   const [tool, setTool] = createSignal<"text" | "checkmark">("text");
   const [error, setError] = createSignal("");
+  const [moving, setMoving] = createSignal(false);
   const [saving, setSaving] = createSignal(false);
   const [fieldOpen, setFieldOpen] = createSignal(false);
   // The field panel and hint live inside the portalled toolbar, which exists after mount.
@@ -139,11 +140,7 @@ export default function EditorAdditionsEditor(props: Props) {
     return activePageTool({
       mode: mode(),
       placing: tool(),
-      draft: current && {
-        kind: isText(current) ? "text" : "checkmark",
-        saved: additions().some((item) => item.id === current.id),
-      },
-      additions: additions().length,
+      draft: current && (isText(current) ? "text" : "checkmark"),
     });
   });
   const activeToolName = () =>
@@ -152,7 +149,6 @@ export default function EditorAdditionsEditor(props: Props) {
       text: "Add text",
       checkmark: "Add checkmark",
       fields: "Fill fields",
-      edit: "Edit",
     })[activeTool()];
   const invalidSize = () => {
     const current = draft();
@@ -172,7 +168,9 @@ export default function EditorAdditionsEditor(props: Props) {
 
   function cancel() {
     generation++;
+    setMoving(false);
     setDraft(undefined);
+    setMode("read");
     setError("");
     setSaving(false);
     drag = undefined;
@@ -333,7 +331,11 @@ export default function EditorAdditionsEditor(props: Props) {
 
   createEffect(() => props.onDraftChange?.(Boolean(draft()) || fieldOpen()));
   props.registerCommit?.(commitDraft);
-  createEffect(() => props.registerTap(mode() === "place" || mode() === "edit" ? place : null));
+  createEffect(() =>
+    props.registerTap(
+      mode() !== "fields" && (mode() !== "read" || additions().length > 0) ? place : null
+    )
+  );
   props.registerGesture({
     key: previewKey,
     move: pointerMove,
@@ -371,7 +373,7 @@ export default function EditorAdditionsEditor(props: Props) {
   }
 
   function startEdit(text: Addition) {
-    if (saving()) return;
+    if (saving() || props.disabled || draft() || fieldOpen()) return;
     const ticket = focusTicket();
     cancel();
     setMode("edit");
@@ -468,7 +470,6 @@ export default function EditorAdditionsEditor(props: Props) {
       if (isText(text)) props.onChange(props.page.id, next as AddedText[], label);
       else props.onCheckmarksChange?.(props.page.id, next as AddedCheckmark[], label);
       cancel();
-      setMode("edit");
       setToolsOpen(false);
       focusLater(() => completionTarget(text.id), ticket);
       return true;
@@ -526,7 +527,8 @@ export default function EditorAdditionsEditor(props: Props) {
   }
 
   function place(event: PointerEvent) {
-    if (mode() === "edit" && !draft()) {
+    if (saving() || props.disabled || !props.ready || fieldOpen()) return;
+    if (mode() === "read" && !draft()) {
       const target = document
         .elementFromPoint(event.clientX, event.clientY)
         ?.closest<HTMLButtonElement>(".editor-text-hit");
@@ -534,7 +536,8 @@ export default function EditorAdditionsEditor(props: Props) {
       if (text) startEdit(text);
       return;
     }
-    if (mode() !== "place" || !geometry() || !props.ready || draft()) return;
+    const g = geometry();
+    if ((mode() !== "place" && !moving()) || !g) return;
     const rect = layer.getBoundingClientRect();
     if (
       event.clientX < rect.left ||
@@ -545,6 +548,14 @@ export default function EditorAdditionsEditor(props: Props) {
       return;
     const point = position(event);
     if (!point) return;
+    const current = draft();
+    if (current && moving()) {
+      const half = additionSize(current) / 2;
+      patch(isText(current) ? point : offsetPDFPoint(g, current.rotation, point, -half, half));
+      setMoving(false);
+      revealDraft();
+      return;
+    }
     createDraft(point);
   }
 
@@ -721,23 +732,6 @@ export default function EditorAdditionsEditor(props: Props) {
                 >
                   Fill fields
                 </EditorButton>
-                <EditorButton
-                  icon="page-actions"
-                  aria-pressed={activeTool() === "edit"}
-                  title={
-                    additions().length > 0
-                      ? "Select text or a checkmark to edit it"
-                      : "Add text or a checkmark first"
-                  }
-                  disabled={saving() || additions().length === 0}
-                  onClick={() => {
-                    cancel();
-                    setMode("edit");
-                    setToolsOpen(false);
-                  }}
-                >
-                  Edit
-                </EditorButton>
               </div>
             </div>
             <div class="editor-context-hint">
@@ -831,6 +825,14 @@ export default function EditorAdditionsEditor(props: Props) {
                 <span class="editor-text-font">{checkmark() ? "pt" : "pt · Helvetica"}</span>
                 <div class="editor-text-actions">
                   <EditorButton
+                    aria-pressed={moving()}
+                    aria-label={moving() ? "Tap page to move " + noun() : "Move " + noun()}
+                    disabled={saving() || invalidSize()}
+                    onClick={() => setMoving(!moving())}
+                  >
+                    {moving() ? "Tap page" : "Move"}
+                  </EditorButton>
+                  <EditorButton
                     icon="rotate"
                     aria-label={`Rotate ${noun()} 90 degrees`}
                     disabled={saving()}
@@ -891,7 +893,7 @@ export default function EditorAdditionsEditor(props: Props) {
         class="editor-text-layer"
         classList={{
           "is-editing": mode() === "place" || mode() === "edit",
-          "is-placing": mode() === "place",
+          "is-placing": mode() === "place" || moving(),
         }}
         onPointerDown={pointerDown}
       >
@@ -904,7 +906,7 @@ export default function EditorAdditionsEditor(props: Props) {
           Arrow keys move it by 1 point. Shift moves 10 points. Enter opens settings. Escape
           cancels.
         </p>
-        <Show when={mode() === "edit" && geometry()}>
+        <Show when={(mode() === "edit" || mode() === "read") && geometry()}>
           <For each={additions().filter((text) => text.id !== draft()?.id)}>
             {(text) => (
               <button
@@ -912,11 +914,14 @@ export default function EditorAdditionsEditor(props: Props) {
                 class="editor-text-hit"
                 classList={{ "editor-checkmark": !isText(text) }}
                 data-text-id={text.id}
+                aria-disabled={Boolean(draft())}
+                tabIndex={draft() ? -1 : 0}
                 style={style(text)}
                 aria-label={isText(text) ? `Edit text: ${text.text}` : "Edit checkmark"}
                 onClick={(event) => {
                   event.stopPropagation();
-                  startEdit(text);
+                  // Pointer taps are resolved by the stage after ruling out pan and pinch.
+                  if (event.detail === 0) startEdit(text);
                 }}
               >
                 {isText(text) ? text.text : <CheckmarkShape />}

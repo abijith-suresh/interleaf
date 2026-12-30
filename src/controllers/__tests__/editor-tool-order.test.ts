@@ -65,29 +65,12 @@ describe("orderFieldWidgets", () => {
 });
 
 describe("activePageTool", () => {
-  const base = { mode: "read", placing: "text", additions: 0 } as const;
-
-  it("presses the draft's own tool while a new addition is open", () => {
-    for (const kind of ["text", "checkmark"] as const)
-      expect(
-        activePageTool({ ...base, mode: "edit", draft: { kind, saved: false }, additions: 2 })
-      ).toBe(kind);
-  });
-
-  it("presses editing while a saved addition is open", () => {
-    expect(
-      activePageTool({
-        ...base,
-        mode: "edit",
-        draft: { kind: "checkmark", saved: true },
-        additions: 1,
-      })
-    ).toBe("edit");
-  });
-
-  it("presses Read when editing has nothing left to edit", () => {
+  const base = { mode: "read", placing: "text" } as const;
+  it("presses the active draft's own tool and returns to View when closed", () => {
+    for (const kind of ["text", "checkmark"] as const) {
+      expect(activePageTool({ ...base, mode: "edit", draft: kind })).toBe(kind);
+    }
     expect(activePageTool({ ...base, mode: "edit" })).toBe("read");
-    expect(activePageTool({ ...base, mode: "edit", additions: 1 })).toBe("edit");
   });
 
   it("presses the armed placement tool and the other modes", () => {
