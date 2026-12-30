@@ -449,3 +449,25 @@ test("a mixed selection leaves room for actions and clear at 320px", async ({ pa
   await page.getByTestId("editor-clear-selection-button").click();
   await expect(page.getByTestId("editor-selection-bar")).toHaveCount(0);
 });
+
+test("an empty download offers a reversible restore without exporting anything", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/app");
+  const downloads: string[] = [];
+  page.on("download", (file) => downloads.push(file.suggestedFilename()));
+  await page.getByTestId("editor-upload-input").setInputFiles(await report());
+  await page.getByTestId("editor-page-tile").first().click();
+  await clickSelectionAction(page, "editor-select-all-button");
+  await clickSelectionAction(page, "editor-delete-button");
+  await page.getByTestId("editor-download-menu-button").click();
+  await expect(page.getByText("No pages to download", { exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem")).toHaveCount(1);
+  await page.getByRole("menuitem", { name: "Restore all pages" }).click();
+  const excluded = page.locator('li[data-marked-for-deletion="true"]');
+  await expect(excluded).toHaveCount(0);
+  await page.getByTestId("editor-undo-button").click();
+  await expect(excluded).toHaveCount(3);
+  expect(downloads).toEqual([]);
+});

@@ -1301,6 +1301,18 @@ export default function Editor() {
     return Array.from(selectedIndices()).sort((a, b) => a - b);
   }
 
+  function restoreAllPages() {
+    if (isBusy() || !pages.length || activePageCount() > 0) return;
+    organize("restore", () =>
+      setPages(
+        produce((draft) => {
+          for (const page of draft) page.markedForDeletion = false;
+        })
+      )
+    );
+    setStatusMessage(`Restored ${formatPageCount(pages.length)}.`);
+  }
+
   function handleDownload(): Promise<void> {
     return exportPDF();
   }
@@ -1732,6 +1744,7 @@ export default function Editor() {
               onExtract={() => afterDraft(handleExtract)}
               onExportSelectedImages={() => afterDraft(handleExportSelectedImages)}
               onDownload={() => afterDraft(handleDownload)}
+              onRestoreAll={() => afterDraft(restoreAllPages)}
               onExportImages={() => afterDraft(handleExportImages)}
               onCompress={() => afterDraft(handleCompress)}
             />

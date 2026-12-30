@@ -1657,13 +1657,12 @@ describe("Editor", () => {
     expect(screen.getByTestId("editor-status-bar")).toHaveTextContent("0 included · 3 excluded.");
     expect(screen.getByTestId("editor-page-count")).toHaveTextContent("0 included · 3 excluded");
     await openDownloadMenu();
-    expect(screen.getByTestId("editor-extract-button")).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByTestId("editor-download-button")).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByTestId("editor-export-images-button")).toHaveAttribute(
-      "aria-disabled",
-      "true"
-    );
-    expect(screen.getByTestId("editor-export-images-button")).toHaveTextContent("Export PNG");
+    const restore = screen.getByRole("menuitem", { name: "Restore all pages" });
+    expect(screen.queryByTestId("editor-download-button")).not.toBeInTheDocument();
+    fireEvent.click(restore);
+    expect(screen.getByTestId("editor-page-count")).toHaveTextContent("3 pages");
+    expect(downloadPDF).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("editor-undo-button"));
     expect(screen.getByTestId("editor-delete-button")).toHaveTextContent("Restore");
     expect(screen.getByTestId("editor-delete-button")).toHaveAttribute("aria-label", "Restore");
 
