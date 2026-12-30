@@ -976,6 +976,33 @@ body:has([data-page="editor"]) {
   @apply text-display-3;
 }
 
+.editor-files-notice {
+  margin: 0;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  max-height: 25dvh;
+  background: var(--color-subtle);
+  @apply text-body-sm;
+}
+
+.editor-files-notice:not(:empty) {
+  padding: 0.75rem 1.25rem;
+}
+
+.editor-skipped {
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-fg);
+  @apply text-body-sm;
+}
+
+.editor-skipped p {
+  margin: 0.5rem 0;
+}
+
 .editor-files-dialog-body {
   min-height: 0;
   flex: 1;
