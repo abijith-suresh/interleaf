@@ -1,8 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { PDFArray, PDFDict, PDFDocument, PDFName } from "pdf-lib";
+import { inspectExport } from "../../src/services/__tests__/pdf-export-inspection";
+import { captureDownload } from "./fixtures/download";
 import { expectDocumentReady } from "./fixtures/editor";
-import { revealDocumentTools } from "./fixtures/toolbar";
+import { downloadDocument, revealDocumentTools } from "./fixtures/toolbar";
 
 async function open(page: Page, fixture: string) {
   let bytes = Buffer.from(
@@ -131,9 +133,7 @@ for (const [width, action] of [
   [320, "Cancel"],
   [1280, "Save"],
 ] as const) {
-  test(`terminal drafts survive Next AltDown and direct selection after ${action} at ${width}`, async ({
-    page,
-  }) => {
+  test(`switching fields saves linked answers before ${action} at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 320 ? 667 : 800 });
     await open(page, "field-navigation");
     const hits = page.getByRole("button", { name: "Fill field: Answer", exact: true });
@@ -159,6 +159,7 @@ for (const [width, action] of [
     await expect(input).toHaveValue("Draft A");
     await select(page.getByRole("button", { name: "Fill field: Other", exact: true }));
     await expect(input).toHaveValue("Draft B");
+    await input.fill("Changed");
     await page
       .getByRole("button", { name: action === "Save" ? "Save answer" : "Cancel", exact: true })
       .click();
@@ -170,20 +171,59 @@ for (const [width, action] of [
     await select(hits.first());
     await expect(input).toHaveValue("Draft A");
     await select(page.getByRole("button", { name: "Fill field: Other", exact: true }));
-    await expect(input).toHaveValue(action === "Save" ? "Draft B" : "OMITTED_FIELD_ANSWER");
+    await expect(input).toHaveValue(action === "Save" ? "Changed" : "Draft B");
     await select(hits.nth(1));
     await expect(input).toHaveValue("Draft A");
     await input.press("Alt+ArrowUp");
     await expect(input).toHaveValue("Draft A");
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await select(hits.first());
-    await expect(input).toHaveValue("INHERITED");
+    await expect(input).toHaveValue("Draft A");
     // History waits while an answer is open, then offers the saved answer.
     await expect(page.getByTestId("editor-undo-button")).toBeDisabled();
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(input).toHaveCount(0);
-    await expect(page.getByTestId("editor-undo-button")).toBeEnabled({
-      enabled: action === "Save",
-    });
+    await expect(page.getByTestId("editor-undo-button")).toBeEnabled();
+  });
+}
+
+for (const path of ["Next", "click"] as const) {
+  test(`${path} validates before switching fields and includes both answers in the download`, async ({
+    page,
+  }) => {
+    await open(page, "field-contact");
+    await page.getByRole("button", { name: "Fill field: Applicant full name" }).click();
+    const input = page.getByRole("textbox", { name: "Answer for Applicant full name" });
+    const advance = () =>
+      page
+        .getByRole("button", {
+          name: path === "Next" ? "Next field" : "Fill field: Email",
+          exact: true,
+        })
+        .click();
+    await input.fill("José");
+    await advance();
+    await expect(page.getByRole("alert")).toContainText("A–Z");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("José");
+    await input.fill("Morgan");
+    await advance();
+    const email = page.getByRole("textbox", { name: "Answer for Email" });
+    await expect(email).toBeFocused();
+    await email.fill("m@example.org");
+    await page.getByRole("button", { name: "Save answer" }).click();
+    await expect(email).toHaveCount(0);
+    const { bytes } = await captureDownload(page, () => downloadDocument(page));
+    const result = await inspectExport(new Uint8Array(bytes));
+    expect(result.pages[0].annotations.map((a) => a.value)).toEqual(
+      expect.arrayContaining(["Morgan", "m@example.org"])
+    );
+    await page.getByTestId("editor-undo-button").click();
+    await page.getByRole("button", { name: "Fill field: Applicant full name" }).click();
+    await expect(input).toHaveValue("Morgan");
+    await input.press("Escape");
+    await page.getByTestId("editor-undo-button").click();
+    await page.getByRole("button", { name: "Fill field: Applicant full name" }).click();
+    await expect(input).toHaveValue("");
   });
 }

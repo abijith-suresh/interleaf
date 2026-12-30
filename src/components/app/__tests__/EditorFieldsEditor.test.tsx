@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { Effect } from "effect";
 import { createSignal } from "solid-js";
 import { afterEach, expect, it, vi } from "vitest";
+import { answerField } from "../../../controllers/editor-field-state";
 import { makePDFRuntime } from "../../../services/pdf-runtime";
 import type { PageState } from "../../../types/interfaces";
 
@@ -135,7 +136,7 @@ it.each(["failure", "success", "navigation", "disposal"])(
 );
 
 it.each(["Save", "Cancel"])(
-  "field navigation retains other terminal drafts after own %s",
+  "field navigation commits the previous answer before %s",
   async (action) => {
     validate.mockReset().mockReturnValue(Effect.void);
     const runtime = makePDFRuntime();
@@ -151,7 +152,7 @@ it.each(["Save", "Cancel"])(
       stage = document.createElement("section");
     document.body.append(toolbar, stage);
     const onChange = vi.fn((_: string, fieldRef: string, value: string) =>
-      setPage({ ...page(), fieldAnswers: [{ fieldRef, value }] })
+      setPage(answerField([page()], page().id, fieldRef, value)[0])
     );
     const view = render(() => (
       <EditorFieldsEditor
@@ -181,6 +182,9 @@ it.each(["Save", "Cancel"])(
       fireEvent.click(hits[0]);
       fireEvent.input(screen.getByRole("textbox"), { target: { value: "Draft A" } });
       fireEvent.click(screen.getByRole("button", { name: "Next field" }));
+      await waitFor(() =>
+        expect(onChange).toHaveBeenCalledWith("page", "13 0 R", "Draft A", "Before")
+      );
       expect(screen.getByRole("textbox")).toHaveValue("Draft A");
       fireEvent.keyDown(screen.getByRole("textbox"), { key: "ArrowDown", altKey: true });
       fireEvent.input(screen.getByRole("textbox"), { target: { value: "Draft B" } });
@@ -195,13 +199,13 @@ it.each(["Save", "Cancel"])(
       );
       fireEvent.click(hits[1]);
       expect(screen.getByRole("textbox")).toHaveValue("Draft A");
-      expect(onChange).toHaveBeenCalledTimes(action === "Save" ? 1 : 0);
+      expect(onChange).toHaveBeenCalledTimes(action === "Save" ? 2 : 1);
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
       fireEvent.click(hits[0]);
-      expect(screen.getByRole("textbox")).toHaveValue("Before");
+      expect(screen.getByRole("textbox")).toHaveValue("Draft A");
       // An external history/group change invalidates ephemeral drafts.
       fireEvent.input(screen.getByRole("textbox"), { target: { value: "Stale" } });
-      setPage({ ...page(), fieldGroupId: "restored" });
+      setPage({ ...page(), fieldGroupId: "restored", fieldAnswers: [] });
       fireEvent.click(hits[0]);
       expect(screen.getByRole("textbox")).toHaveValue("Before");
     } finally {
@@ -213,7 +217,7 @@ it.each(["Save", "Cancel"])(
   }
 );
 
-it("reports the open answer and keeps other unsaved answers across history on the same page", async () => {
+it("direct field switching saves the previous answer and respects undo", async () => {
   validate.mockReset().mockReturnValue(Effect.void);
   const runtime = makePDFRuntime();
   const [page, setPage] = createSignal<PageState>({
@@ -229,7 +233,7 @@ it("reports the open answer and keeps other unsaved answers across history on th
   document.body.append(toolbar, stage);
   const reports: boolean[] = [];
   const onChange = vi.fn((_: string, fieldRef: string, value: string) =>
-    setPage({ ...page(), fieldAnswers: [{ fieldRef, value }] })
+    setPage(answerField([page()], page().id, fieldRef, value)[0])
   );
   const view = render(() => (
     <EditorFieldsEditor
@@ -263,14 +267,15 @@ it("reports the open answer and keeps other unsaved answers across history on th
     expect(open()).toBe(true);
     fireEvent.input(screen.getByRole("textbox"), { target: { value: "Draft A" } });
     fireEvent.click(screen.getByRole("button", { name: "Fill field: Other" }));
+    await screen.findByRole("textbox", { name: "Answer for Other" });
     expect(open()).toBe(true);
     fireEvent.input(screen.getByRole("textbox"), { target: { value: "Saved B" } });
     fireEvent.submit(screen.getByRole("textbox").closest("form")!);
     await waitFor(() => expect(screen.queryByRole("textbox")).not.toBeInTheDocument());
-    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange).toHaveBeenCalledTimes(2);
     expect(open()).toBe(false);
     // Undo of the saved answer restores the page without changing its identity.
-    setPage({ ...page(), fieldAnswers: [] });
+    setPage({ ...page(), fieldAnswers: page().fieldAnswers?.slice(0, 1) });
     fireEvent.click(hits[0]);
     expect(screen.getByRole("textbox")).toHaveValue("Draft A");
     view.unmount();
