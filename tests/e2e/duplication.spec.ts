@@ -4,7 +4,7 @@ import { captureDownload } from "./fixtures/download";
 import type { inspectZIP } from "./fixtures/duplication";
 import { inspect, source } from "./fixtures/duplication-input";
 import { test } from "./fixtures/duplication-server";
-import { downloadDocument, openFiles } from "./fixtures/toolbar";
+import { clickSelectionAction, downloadDocument, openFiles } from "./fixtures/toolbar";
 
 async function download(page: Page, action: () => Promise<unknown>) {
   return Array.from((await captureDownload(page, action)).bytes);
@@ -56,7 +56,7 @@ test("copies retain independent organization, real PDF/PNG content and source re
   await reader.goto(url);
   const selected = await inspect(
     reader,
-    await download(page, () => page.getByTestId("editor-extract-button").click())
+    await download(page, () => clickSelectionAction(page, "editor-extract-button"))
   );
   expect(selected.count).toBe(1);
   expect(selected.pages[0]).toMatchObject({
@@ -68,7 +68,7 @@ test("copies retain independent organization, real PDF/PNG content and source re
   });
   expect(selected.pages[0].ink).toBeGreaterThan(20000);
   const zip = await download(page, () =>
-    page.getByTestId("editor-export-selected-images-button").click()
+    clickSelectionAction(page, "editor-export-selected-images-button")
   );
   const pngs = await reader.evaluate(
     async (bytes): Promise<Awaited<ReturnType<typeof inspectZIP>>> => {
@@ -149,7 +149,7 @@ test("repeated form source pages keep the existing separate copyPages export bas
   await reader.goto(url);
   const exported = await inspect(
     reader,
-    await download(page, () => page.getByTestId("editor-extract-button").click())
+    await download(page, () => clickSelectionAction(page, "editor-extract-button"))
   );
   const expected = await inspect(reader, Array.from(await baseline.save()));
   expect(exported).toEqual(expected);

@@ -291,10 +291,8 @@ for (const viewport of [
     }
 
     if (narrow) {
-      // Phones keep the page outputs in the selection overflow.
-      await page.getByTestId("editor-selection-more-button").click();
       const extracted = await savePDF(page, () =>
-        page.getByTestId("editor-extract-button").click()
+        clickSelectionAction(page, "editor-extract-button")
       );
       expect(extracted.getPages().map((p) => p.getWidth())).toEqual([400]);
     } else {
@@ -315,17 +313,19 @@ for (const viewport of [
       );
       await page.getByTestId("editor-rotate-button").click();
       await page.getByTestId("editor-delete-button").click();
+      await page.getByTestId("editor-download-menu-button").click();
       await expect(page.getByTestId("editor-extract-button")).toHaveAttribute(
         "aria-disabled",
         "true"
       );
+      await page.keyboard.press("Escape");
       const restore = movedPage.getByTestId("editor-page-delete-button");
       await expect(restore).toHaveAccessibleName("Restore page 2");
       await restore.click();
       await expect(restore).toHaveAccessibleName("Mark page 2 for deletion");
       await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
       const extracted = await savePDF(page, () =>
-        page.getByTestId("editor-extract-button").click()
+        clickSelectionAction(page, "editor-extract-button")
       );
       expect(extracted.getPageCount()).toBe(1);
       expect(extracted.getPage(0).getWidth()).toBe(400);

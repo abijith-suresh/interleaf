@@ -167,7 +167,7 @@ export default function Editor() {
   const pageCountLabel = () => {
     if (pages.length === 0) return "No pages";
     if (markedPageCount() === 0) return formatPageCount(pages.length);
-    return `${pages.length} pages, ${markedPageCount()} marked`;
+    return `${activePageCount()} included · ${markedPageCount()} excluded`;
   };
   const pageStatusSummary = () => `${pageCountLabel()}.`;
   const selectedActivePageCount = () =>
@@ -1264,6 +1264,7 @@ export default function Editor() {
       if (disposed) return;
       downloadPDF(result);
       setStatusMessage("Export started.");
+      dispatchToast(`Download started · ${formatPageCount(totalPages)}`, "success");
     } catch (error) {
       if (disposed) return;
       const exportConstraint =
@@ -1315,6 +1316,7 @@ export default function Editor() {
       if (disposed) return;
       downloadFile(result, "application/zip");
       setStatusMessage("Export started.");
+      dispatchToast(`Download started · ${formatPageCount(totalPages)}`, "success");
     } catch (error) {
       if (disposed) return;
       const message =
@@ -1564,6 +1566,17 @@ export default function Editor() {
         aria-label="Notifications"
         class="editor-toast-region"
       >
+        <Show
+          when={
+            operation() === "building" ||
+            operation() === "exporting-images" ||
+            operation() === "compressing"
+          }
+        >
+          <div class="editor-toast editor-toast-info" aria-hidden="true">
+            {statusMessage()}
+          </div>
+        </Show>
         <For each={toasts()}>
           {(toast) => (
             <Show
@@ -1696,6 +1709,10 @@ export default function Editor() {
               onOpenFiles={() => afterDraft(() => setFilesOpen(true))}
               onUndo={() => restoreOrganization("undo")}
               onRedo={() => restoreOrganization("redo")}
+              selectedCount={selectedIndices().size}
+              selectedActiveCount={selectedActivePageCount()}
+              onExtract={() => afterDraft(handleExtract)}
+              onExportSelectedImages={() => afterDraft(handleExportSelectedImages)}
               onDownload={() => afterDraft(handleDownload)}
               onExportImages={() => afterDraft(handleExportImages)}
               onCompress={() => afterDraft(handleCompress)}
@@ -1715,8 +1732,6 @@ export default function Editor() {
                 onRotateRight={() => afterDraft(() => handleRotateSelected("right"))}
                 onDuplicate={() => afterDraft(handleDuplicateSelected)}
                 onDelete={() => afterDraft(handleDeleteSelected)}
-                onExtract={() => afterDraft(handleExtract)}
-                onExportImages={() => afterDraft(handleExportSelectedImages)}
               />
             </Show>
             <p

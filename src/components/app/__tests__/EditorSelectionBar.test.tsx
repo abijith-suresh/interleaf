@@ -17,8 +17,6 @@ function makeProps(overrides: Partial<Parameters<typeof EditorSelectionBar>[0]> 
     onRotateRight: vi.fn(),
     onDuplicate: vi.fn(),
     onDelete: vi.fn(),
-    onExtract: vi.fn(),
-    onExportImages: vi.fn(),
     ...overrides,
   };
 }
@@ -36,8 +34,6 @@ describe("EditorSelectionBar", () => {
       ["Select all pages", props.onSelectAll],
       ["Duplicate selected pages", props.onDuplicate],
       ["Mark for deletion", props.onDelete],
-      ["Extract to PDF", props.onExtract],
-      ["Export PNG as a ZIP archive", props.onExportImages],
       ["Clear selection", props.onClearSelection],
     ] as const) {
       fireEvent.click(screen.getByRole("button", { name }));
@@ -52,15 +48,9 @@ describe("EditorSelectionBar", () => {
       deletionAriaLabel: "Restore",
     });
     render(() => <EditorSelectionBar {...props} />);
-    expect(screen.getByTestId("editor-selection-title")).toHaveTextContent("2 selected · 2 marked");
-    const extract = screen.getByRole("button", { name: "Restore marked pages to extract them" });
-    const images = screen.getByRole("button", { name: "Restore marked pages to export them" });
-    for (const button of [extract, images]) {
-      expect(button).toHaveAttribute("aria-disabled", "true");
-      fireEvent.click(button);
-    }
-    expect(props.onExtract).not.toHaveBeenCalled();
-    expect(props.onExportImages).not.toHaveBeenCalled();
+    expect(screen.getByTestId("editor-selection-title")).toHaveTextContent(
+      "2 selected · 2 excluded"
+    );
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));
     expect(props.onDelete).toHaveBeenCalledTimes(1);
   });
@@ -69,7 +59,7 @@ describe("EditorSelectionBar", () => {
     const props = makeProps({ busy: true, busyLabel: "Exporting PDF… 1/2" });
     render(() => <EditorSelectionBar {...props} />);
     const buttons = screen.getAllByRole("button", { name: "Exporting PDF… 1/2" });
-    expect(buttons.length).toBeGreaterThan(5);
+    expect(buttons.length).toBe(5);
     for (const button of buttons) fireEvent.click(button);
     fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
     for (const handler of [
@@ -77,8 +67,6 @@ describe("EditorSelectionBar", () => {
       props.onRotateRight,
       props.onDuplicate,
       props.onDelete,
-      props.onExtract,
-      props.onExportImages,
       props.onClearSelection,
     ])
       expect(handler).not.toHaveBeenCalled();
