@@ -1,274 +1,135 @@
 ---
-/* A drawn copy of the editor's Pages view. It plays a short loop of real
-   operations: two files merge, a page moves to the front and turns upright,
-   is selected, another page is marked for deletion, and the set is ready to
-   download. The markup is the finished state, so it is what shows without
-   JavaScript, under reduced motion, and before the loop starts. */
+const pages = ["Form", "Invoice"];
 ---
 
-<figure class="hero-demo">
-  <div
-    class="demo-frame is-merged is-moved is-rotated is-marked is-download-open"
-    data-hero-demo
-    aria-hidden="true"
-  >
+<figure class="hero-demo" aria-labelledby="demo-caption">
+  <div class="demo-frame" data-hero-demo aria-hidden="true">
     <div class="demo-head">
-      <span class="demo-brand">
-        <svg viewBox="0 0 24 24"><path d="m12 5-7 7 7 7M5 12h14"></path></svg>
-        <svg class="demo-leaf" viewBox="0 0 32 32"><rect x="12" y="15" width="6" height="13" rx="1" fill="#1b1e1b"></rect><path d="M10.5 13A9 9 0 0 1 20.5 4A9 9 0 0 1 10.5 13z" fill="#2f7050"></path></svg>
-        interleaf
-      </span>
       <span class="demo-views"><b>Pages</b><span>Document</span></span>
-      <span class="demo-tools"><span>+ Add files</span><span>Files</span><span class="demo-history">↶</span><span class="demo-history demo-redo">↷</span></span>
-      <span class="demo-count">
-        <span class="demo-count-files">2 files</span>
-        <span class="demo-count-pages">3 pages</span>
-        <span class="demo-count-marked">3 pages, 1 marked</span>
-      </span>
+      <span class="demo-count">2 pages</span>
       <span class="demo-download">
         <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"></path></svg>
         Download
         <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg>
       </span>
       <span class="demo-download-menu">
-        <span class="demo-menu-caption">3 pages, 1 marked</span>
-        <b>Download PDF</b><span>Export PNG</span><span class="demo-menu-disabled">Compress PDF</span>
+        <span>2 pages</span>
+        <b>Download PDF</b>
+        <span>PNG images <small>ZIP archive</small></span>
       </span>
     </div>
-    <div class="demo-selection">
-      <strong>1 selected</strong><span class="demo-selection-rotate">↶</span><span class="demo-selection-rotate">↷</span>
-      <span>Select all</span><span>Duplicate</span><span class="demo-selection-danger">Mark for deletion</span><span>Extract to PDF</span><span>Export PNG</span>
-      <span class="demo-clear">×</span>
-    </div>
 
-    <div class="demo-body">
-      <div class="demo-file demo-file-a">
-        <svg viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path></svg>
-        <span><b>invoice.pdf</b>2 pages</span>
-      </div>
-      <div class="demo-file demo-file-b">
-        <svg viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path></svg>
-        <span><b>signed-form.pdf</b>1 page</span>
-      </div>
-
-      <ul class="demo-grid">
-        <li class="demo-tile" data-page="invoice-1">
-          <div class="demo-preview">
+    <ol class="demo-grid">
+      {
+        pages.map((name, index) => (
+          <li class="demo-tile">
             <div class="demo-canvas">
-              <div class="demo-sheet sheet-invoice">
-                <div class="sheet-row">
-                  <span class="sheet-title">Invoice</span>
-                  <span class="sheet-stack sheet-end">
-                    <i style="--w: 2.4em"></i><i style="--w: 1.9em"></i><i style="--w: 2.1em"></i>
+              {name === "Form" ? (
+                <div class="demo-stage">
+                  <div class="demo-sheet sheet-form">
+                    <span class="sheet-title">Form</span>
+                    <span class="sheet-stack"><i style="--w: 6.8em"></i><i style="--w: 5.4em"></i></span>
+                    <span class="sheet-field"><i style="--w: 1.6em"></i><span class="sheet-box"><i class="ink" style="--w: 2.6em"></i></span></span>
+                    <span class="sheet-field"><i style="--w: 2.2em"></i><span class="sheet-box"><i class="ink" style="--w: 3.4em"></i></span></span>
+                    <span class="sheet-check"><span class="sheet-tick"></span><i style="--w: 4.6em"></i></span>
+                    <span class="sheet-check"><span class="sheet-tick"></span><i style="--w: 3.8em"></i></span>
+                    <span class="sheet-stack sheet-foot">
+                      <i style="--w: 6em"></i><i style="--w: 4.25em"></i>
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div class="demo-sheet sheet-invoice">
+                  <div class="sheet-row">
+                    <span class="sheet-title">Invoice</span>
+                    <span class="sheet-stack sheet-end">
+                      <i style="--w: 2.4em"></i><i style="--w: 1.9em"></i><i style="--w: 2.1em"></i>
+                    </span>
+                  </div>
+                  <span class="sheet-stack">
+                    <i class="ink" style="--w: 2em"></i><i style="--w: 3.2em"></i><i style="--w: 2.6em"></i>
+                  </span>
+                  <span class="sheet-table">
+                    <span class="sheet-row sheet-th"><i class="ink" style="--w: 1.6em"></i><i class="ink" style="--w: 0.9em"></i></span>
+                    <span class="sheet-row"><i style="--w: 4.2em"></i><i style="--w: 0.9em"></i></span>
+                    <span class="sheet-row"><i style="--w: 3.4em"></i><i style="--w: 0.8em"></i></span>
+                    <span class="sheet-row"><i style="--w: 4.6em"></i><i style="--w: 1em"></i></span>
+                    <span class="sheet-row"><i style="--w: 2.9em"></i><i style="--w: 0.8em"></i></span>
+                    <span class="sheet-row"><i style="--w: 3.8em"></i><i style="--w: 0.9em"></i></span>
+                  </span>
+                  <span class="sheet-row sheet-total">
+                    <span>Total</span><i class="ink" style="--w: 1.4em"></i>
                   </span>
                 </div>
-                <span class="sheet-stack">
-                  <i class="ink" style="--w: 2em"></i><i style="--w: 3.2em"></i><i style="--w: 2.6em"></i>
-                </span>
-                <span class="sheet-table">
-                  <span class="sheet-row sheet-th"><i class="ink" style="--w: 1.6em"></i><i class="ink" style="--w: 0.9em"></i></span>
-                  <span class="sheet-row"><i style="--w: 4.2em"></i><i style="--w: 0.9em"></i></span>
-                  <span class="sheet-row"><i style="--w: 3.4em"></i><i style="--w: 0.8em"></i></span>
-                  <span class="sheet-row"><i style="--w: 4.6em"></i><i style="--w: 1em"></i></span>
-                  <span class="sheet-row"><i style="--w: 2.9em"></i><i style="--w: 0.8em"></i></span>
-                  <span class="sheet-row"><i style="--w: 3.8em"></i><i style="--w: 0.9em"></i></span>
-                </span>
-                <span class="sheet-row sheet-total">
-                  <span>Total</span><i class="ink" style="--w: 1.4em"></i>
-                </span>
-              </div>
+              )}
             </div>
-          </div>
-          <div class="demo-controls">
-            <span class="demo-label"><span class="n-before">1</span><span class="n-after">2</span></span>
-            <span class="demo-actions">
-              <span class="demo-action"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg></span>
-              <span class="demo-action"><svg viewBox="0 0 24 24"><path d="M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></span>
-              <span class="demo-action"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path></svg></span>
-            </span>
-          </div>
-        </li>
-
-        <li class="demo-tile" data-page="invoice-2">
-          <div class="demo-preview">
-            <div class="demo-canvas">
-              <div class="demo-sheet sheet-invoice">
-                <div class="sheet-row">
-                  <span class="sheet-kicker">Invoice</span><i style="--w: 0.8em"></i>
-                </div>
-                <i class="ink sheet-heading" style="--w: 3.6em"></i>
-                <span class="sheet-stack">
-                  <i style="--w: 7.4em"></i><i style="--w: 7.1em"></i><i style="--w: 7.6em"></i><i style="--w: 4.8em"></i>
-                </span>
-                <i class="ink sheet-heading" style="--w: 2.8em"></i>
-                <span class="sheet-table">
-                  <span class="sheet-row"><i style="--w: 2.2em"></i><i style="--w: 3em"></i></span>
-                  <span class="sheet-row"><i style="--w: 1.8em"></i><i style="--w: 3.6em"></i></span>
-                  <span class="sheet-row"><i style="--w: 2.4em"></i><i style="--w: 2.6em"></i></span>
-                </span>
-                <span class="sheet-stack sheet-foot">
-                  <i style="--w: 6.4em"></i><i style="--w: 5.2em"></i>
-                </span>
-              </div>
-            </div>
-            <span class="demo-marked">Marked</span>
-          </div>
-          <div class="demo-controls">
-            <span class="demo-label"><span class="n-before">2</span><span class="n-after">3</span></span>
-            <span class="demo-actions">
-              <span class="demo-action"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg></span>
-              <span class="demo-action demo-action-delete">
-                <svg class="icon-delete" viewBox="0 0 24 24"><path d="M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                <svg class="icon-restore" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+            <div class="demo-controls">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" /></svg>
+              <span class="demo-number">
+                <span class="number-before">{2 - index}</span>
+                <span class="number-after">{index + 1}</span>
               </span>
-              <span class="demo-action"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path></svg></span>
-            </span>
-          </div>
-        </li>
-
-        <li class="demo-tile" data-page="form">
-          <div class="demo-preview">
-            <div class="demo-canvas">
-              <div class="demo-stage">
-                <div class="demo-sheet sheet-form">
-                  <span class="sheet-title">Form</span>
-                  <span class="sheet-stack"><i style="--w: 6.8em"></i><i style="--w: 5.4em"></i></span>
-                  <span class="sheet-field"><i style="--w: 1.6em"></i><span class="sheet-box"><i class="ink" style="--w: 2.6em"></i></span></span>
-                  <span class="sheet-field"><i style="--w: 2.2em"></i><span class="sheet-box"><i class="ink" style="--w: 3.4em"></i></span></span>
-                  <span class="sheet-check"><span class="sheet-tick"></span><i style="--w: 4.6em"></i></span>
-                  <span class="sheet-check"><span class="sheet-tick"></span><i style="--w: 3.8em"></i></span>
-                  <span class="sheet-sign">
-                    <svg viewBox="0 0 60 16"><path d="M2 12c4-9 7-10 7-5s-2 6 1 2 5-8 6-4-2 6 2 3 4-6 6-3 1 4 4 2 5-4 8-3 6 1 9-1"></path></svg>
-                    <span class="sheet-row"><i style="--w: 2.4em"></i><i style="--w: 1.6em"></i></span>
-                  </span>
-                </div>
-              </div>
+              <svg class="demo-rotate" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5" /></svg>
+              <svg viewBox="0 0 24 24"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="4" /></svg>
             </div>
-          </div>
-          <div class="demo-controls">
-            <span class="demo-label"><span class="n-before">3</span><span class="n-after">1</span></span>
-            <span class="demo-actions">
-              <span class="demo-action"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg></span>
-              <span class="demo-action"><svg viewBox="0 0 24 24"><path d="M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></span>
-              <span class="demo-action demo-action-rotate"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path></svg></span>
-            </span>
-          </div>
-        </li>
-      </ul>
-    </div>
-
+          </li>
+        ))
+      }
+    </ol>
     <svg class="demo-cursor" viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L10 19z"></path></svg>
   </div>
-  <!-- The picture is decorative; this caption is its text alternative for screen readers. -->
-  <figcaption class="sr-only">
-    Two PDFs merged into one set, a scanned page moved to the front and turned upright, and an
-    extra page marked for deletion before download.
+  <figcaption>
+    <span id="demo-caption">Two PDFs in one.<span class="sr-only"> The form moves to the front and turns upright before download.</span></span>
+    <button type="button" hidden>
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">
+        <path class="play" d="M4 2 14 8 4 14z"></path>
+        <path class="pause" d="M3 2h3v12H3zM10 2h3v12h-3z"></path>
+      </svg>
+      <span>Play demo</span>
+    </button>
   </figcaption>
 </figure>
 
 <script>
-  // One step of the loop: the classes it adds, the class it removes, where the
-  // cursor points, and how long to wait before it runs.
-  type Step = { wait: number; add?: string[]; remove?: string[]; cursor?: string; click?: boolean };
+  function setupDemo() {
+    const figure = document.querySelector<HTMLElement>(".hero-demo");
+    const frame = figure?.querySelector<HTMLElement>("[data-hero-demo]");
+    const button = figure?.querySelector("button");
+    const label = button?.querySelector("span");
+    if (!frame || !button || !label) return;
 
-  const STATES = [
-    "is-merged", "is-lifted", "is-moved", "is-rotated", "is-selected", "is-marked", "is-download-open",
-  ];
-  const STEPS: Step[] = [
-    { wait: 700, add: ["is-merged"], cursor: "form" },
-    { wait: 1500, add: ["is-lifted"], click: true },
-    { wait: 450, add: ["is-moved"], cursor: "front" },
-    { wait: 950, remove: ["is-lifted"] },
-    { wait: 700, cursor: "rotate" },
-    { wait: 800, add: ["is-rotated"], click: true },
-    { wait: 1300, cursor: "front-page" },
-    { wait: 800, add: ["is-selected"], click: true },
-    { wait: 1200, cursor: "delete" },
-    { wait: 800, add: ["is-marked"], click: true },
-    { wait: 650, cursor: "clear" },
-    { wait: 650, remove: ["is-selected"], cursor: "download", click: true },
-    { wait: 900, add: ["is-download-open"], click: true },
-  ];
-  const HOLD_FINISHED = 2800;
-  const FADE = 320;
-
-  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let stop: (() => void) | undefined;
-
-  function play(frame: HTMLElement) {
-    let index = -1; // -1 holds the finished frame before the loop starts.
-    let timer = 0;
-    let visible = false;
-
-    const set = (name: string, on: boolean) => frame.classList.toggle(name, on);
-
-    const restart = () => {
-      set("is-resetting", true);
-      timer = window.setTimeout(() => {
-        set("is-instant", true);
-        for (const state of STATES) set(state, false);
-        frame.dataset.cursor = "";
-        void frame.offsetWidth;
-        set("is-instant", false);
-        set("is-resetting", false);
-        set("is-playing", true);
-        index = 0;
-        schedule();
-      }, FADE);
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const reset = () => {
+      frame.classList.remove("playing", "paused", "finished");
+      button.hidden = motion.matches;
+      label.textContent = "Play demo";
     };
-
-    const run = (step: Step) => {
-      for (const name of step.add ?? []) set(name, true);
-      for (const name of step.remove ?? []) set(name, false);
-      if (step.cursor) frame.dataset.cursor = step.cursor;
-      if (step.click) {
-        set("is-clicking", true);
-        window.setTimeout(() => set("is-clicking", false), 180);
+    reset();
+    motion.addEventListener("change", reset);
+    button.onclick = () => {
+      if (frame.classList.contains("playing")) {
+        label.textContent = frame.classList.toggle("paused") ? "Resume demo" : "Pause demo";
+      } else {
+        frame.classList.remove("finished");
+        frame.classList.add("playing");
+        label.textContent = "Pause demo";
       }
     };
+    frame.querySelector(".demo-cursor")?.addEventListener("animationend", () => {
+      frame.classList.replace("playing", "finished");
+      label.textContent = "Replay demo";
+    });
 
-    const schedule = () => {
-      if (!visible || !frame.isConnected) return;
-      const step = STEPS[index];
-      timer = window.setTimeout(
-        () => {
-          if (!step) return restart();
-          run(step);
-          index += 1;
-          schedule();
-        },
-        step ? step.wait : HOLD_FINISHED
-      );
-    };
-
-    // Run only while the frame is on screen; resume from the same step.
     const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      window.clearTimeout(timer);
-      if (visible) schedule();
+      frame.classList.toggle("offscreen", !entry.isIntersecting);
     });
     observer.observe(frame);
-
-    return () => {
+    document.addEventListener("astro:before-swap", () => {
       observer.disconnect();
-      window.clearTimeout(timer);
-      for (const name of ["is-playing", "is-resetting", "is-instant", "is-clicking", "is-lifted"]) {
-        set(name, false);
-      }
-      for (const state of STATES) set(state, state !== "is-lifted" && state !== "is-selected");
-      frame.dataset.cursor = "";
-    };
+      motion.removeEventListener("change", reset);
+    }, { once: true });
   }
-
-  function init() {
-    stop?.();
-    stop = undefined;
-    const frame = document.querySelector<HTMLElement>("[data-hero-demo]");
-    if (frame && !motion.matches) stop = play(frame);
-  }
-
-  document.addEventListener("astro:page-load", init);
-  motion.addEventListener("change", init);
+  document.addEventListener("astro:page-load", setupDemo);
 </script>
 
 <style>
@@ -280,26 +141,20 @@
     container-type: inline-size;
   }
 
-  /* Everything inside is sized in em, and 1em is 1/36 of the frame width,
-       so the whole frame scales as one picture and never changes height. At
-       576px wide it matches the editor at its real size. */
   .demo-frame {
     position: relative;
     overflow: hidden;
+    font-size: clamp(0.75rem, 2.7cqi, 1rem);
     border-radius: var(--radius-dialog);
-    background: var(--color-workspace);
     box-shadow: var(--shadow-lg);
-    color: var(--color-fg);
-    font-size: calc(100cqi / 36);
-    line-height: 1.25;
-    letter-spacing: -0.006em;
-    -webkit-user-select: none;
+    background: var(--color-surface);
     user-select: none;
+    -webkit-user-select: none;
   }
 
   .demo-frame svg {
-    width: 1em;
-    height: 1em;
+    width: 1.15em;
+    height: 1.15em;
     flex: none;
     fill: none;
     stroke: currentColor;
@@ -308,288 +163,111 @@
     stroke-width: 2;
   }
 
+  .demo-head,
+  .demo-views,
+  .demo-download,
+  .demo-controls,
+  figcaption,
+  button:not([hidden]) {
+    display: flex;
+    align-items: center;
+  }
+
   .demo-head {
     position: relative;
-    z-index: 4;
-    display: flex;
-    height: 3.5em;
-    align-items: center;
-    gap: 0.7em;
-    padding-inline: 0.75em;
-    border-bottom: 1px solid var(--color-line);
-    background: var(--color-surface);
-    white-space: nowrap;
-  }
-
-  .demo-brand,
-  .demo-tools,
-  .demo-views,
-  .demo-download {
-    display: inline-flex;
-    align-items: center;
-  }
-
-  .demo-brand {
-    gap: 0.35em;
-    font-size: 0.8em;
-    font-weight: 500;
-  }
-  .demo-frame .demo-leaf {
-    width: 1.5em;
-    height: 1.5em;
-    stroke: none;
-  }
-  .demo-views {
-    gap: 0.25em;
-    padding: 0.25em;
-    border-radius: 0.35em;
-    background: var(--color-tray);
-    font-size: 0.6em;
-  }
-  .demo-views > * {
-    padding: 0.4em 0.55em;
-  }
-  .demo-views b {
-    border-radius: 0.15em;
-    background: var(--color-surface);
-    box-shadow: var(--shadow-button);
-    font-weight: 500;
-  }
-  .demo-tools {
-    gap: 0.8em;
-    margin-left: auto;
-    font-size: 0.6em;
-    color: var(--color-fg-muted);
-  }
-  .demo-history {
-    font-size: 1.5em;
-  }
-  .demo-redo {
-    opacity: 0.4;
-  }
-  .demo-count {
-    color: var(--color-fg-muted);
-    font-size: 0.55em;
-    transition: opacity 320ms var(--ease-tactile);
-  }
-  .demo-count > span {
-    display: none;
-  }
-  .demo-frame:not(.is-merged) .demo-count-files,
-  .is-merged:not(.is-marked) .demo-count-pages,
-  .is-marked .demo-count-marked {
-    display: inline;
-  }
-
-  .demo-selection {
-    position: absolute;
-    top: 3.5em;
-    left: 0;
-    right: 0;
     z-index: 2;
-    display: flex;
-    height: 2.75em;
-    align-items: center;
-    gap: 0.75em;
-    padding-inline: 1.25em;
-    border-bottom: 1px solid var(--color-line);
-    background: var(--color-surface);
-    opacity: 0;
-    visibility: hidden;
-    translate: 0 -0.5em;
-    transition:
-      opacity 220ms,
-      translate 220ms,
-      visibility 220ms;
-  }
-  .demo-selection > * {
-    font-size: 0.6em;
+    padding: 0.75em 1em;
+    gap: 1em;
+    font-weight: 500;
     white-space: nowrap;
   }
-  .demo-selection strong {
-    font-weight: 500;
-    margin-right: 0.5em;
-  }
-  .demo-selection .demo-selection-rotate {
-    font-size: 1em;
-  }
-  .demo-selection-danger {
-    color: var(--color-danger-fg);
-  }
-  .demo-selection .demo-clear {
-    margin-left: auto;
-    font-size: 1.2em;
+
+  .demo-views {
+    padding: 0.2em;
+    border-radius: var(--radius-control);
+    background: var(--color-tray);
     color: var(--color-fg-muted);
   }
-  .is-selected .demo-selection {
-    opacity: 1;
-    visibility: visible;
-    translate: 0 0;
+
+  .demo-views > * {
+    padding: 0.35em 0.55em;
   }
 
-  /* The editor's workspace: the mat's grid, without rulers. */
-  .demo-body {
+  .demo-views b {
+    border-radius: var(--radius-page);
+    box-shadow: var(--shadow-button);
+    background: var(--color-surface);
+    color: var(--color-fg);
+    font-weight: 550;
+  }
+
+  .demo-count {
+    margin-left: auto;
+    color: var(--color-fg-muted);
+  }
+
+  .demo-download {
+    padding: 0.55em 0.8em;
+    gap: 0.5em;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+    border-radius: var(--radius-control);
+  }
+
+  @container (width < 24rem) {
+    .demo-count { display: none; }
+    .demo-download { margin-left: auto; }
+  }
+
+  .demo-download-menu {
+    position: absolute;
+    top: calc(100% - 0.35em);
+    right: 1em;
+    display: grid;
+    gap: 0.25em;
+    width: 11em;
+    padding: 0.5em;
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-menu);
+    color: var(--color-fg-muted);
+    opacity: 0;
+  }
+
+  .demo-download-menu > * { padding: 0.4em 0.5em; }
+  .demo-download-menu b {
+    border-radius: var(--radius-control);
+    background: var(--color-hover);
+    font-weight: 550;
+    color: var(--color-fg);
+  }
+  .demo-download-menu small { display: block; }
+
+  /* Two large page tiles keep the same proportions on a phone or laptop. */
+  .demo-grid {
     --mat-x: 0px;
     --mat-y: 0px;
     @apply mat;
-    position: relative;
     color: var(--color-fg);
-    height: 20.6667em;
-    padding: 0.75em 1.25em 0;
-    transition: opacity 320ms var(--ease-tactile);
-  }
-
-  /* The reset fades everything that changes, so nothing snaps back. */
-  .demo-frame.is-resetting :is(.demo-body, .demo-cursor, .demo-count, .demo-download-menu) {
-    opacity: 0;
-  }
-
-  /* Before the merge: the two files about to open. */
-  .demo-file {
-    position: absolute;
-    top: 6.5em;
-    display: flex;
-    width: 13em;
-    align-items: center;
-    gap: 0.75em;
-    padding: 1em;
-    border-radius: 0.45em;
-    background: var(--color-surface);
-    box-shadow: var(--shadow-button);
-    color: var(--color-fg-muted);
-    transition-property: opacity, translate, scale;
-    transition-duration: 500ms;
-    transition-timing-function: var(--ease-tactile);
-  }
-
-  .demo-file svg {
-    width: 1.5em;
-    height: 1.5em;
-    stroke-width: 1.5;
-  }
-
-  .demo-file span {
+    position: relative;
     display: grid;
-    font-size: 0.875em;
-  }
-
-  .demo-file b {
-    color: var(--color-fg);
-    font-weight: 500;
-  }
-
-  .demo-file-a {
-    left: 3.5em;
-  }
-
-  .demo-file-b {
-    right: 3.5em;
-  }
-
-  .is-merged .demo-file {
-    opacity: 0;
-    scale: 0.9;
-  }
-
-  .is-merged .demo-file-a {
-    translate: 4em 0;
-  }
-
-  .is-merged .demo-file-b {
-    translate: -4em 0;
-  }
-
-  .demo-grid {
-    position: relative;
-    height: 16.5em;
-    translate: 0 0;
-    transition: translate 220ms var(--ease-tactile);
+    grid-template-columns: repeat(2, 10.5em);
+    justify-content: center;
+    gap: 1em;
+    font-size: calc(100cqi / 26);
     margin: 0;
-    padding: 0;
+    padding: 1.5em 0;
     list-style: none;
   }
 
-  .is-selected .demo-grid {
-    translate: 0 2.75em;
-  }
-
-  /* A page tile, drawn like the editor's: a paper card with the page, its
-       number badge, and duplicate, delete, and rotate actions. */
   .demo-tile {
-    --slot: 0;
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: flex;
-    width: 10.5em;
-    flex-direction: column;
-    padding: 0.5em 0.5em 0.25em;
+    padding: 0.5em 0.5em 0;
     border-radius: var(--radius-page);
     background: var(--color-surface);
     box-shadow: var(--shadow-sheet);
-    translate: calc(var(--slot) * 11.5em) 0;
-    transition-property: translate, scale, opacity, box-shadow;
-    transition-duration: 700ms, 250ms, 450ms, 200ms;
-    transition-timing-function:
-      cubic-bezier(0.65, 0, 0.35, 1), var(--ease-tactile), var(--ease-tactile), var(--ease-tactile);
   }
 
-  .demo-frame:not(.is-merged) .demo-tile {
-    opacity: 0;
-    scale: 0.94;
-  }
-
-  .is-merged [data-page="invoice-2"] {
-    transition-delay: 0ms, 0ms, 90ms, 0ms;
-  }
-
-  .is-merged [data-page="form"] {
-    transition-delay: 0ms, 0ms, 180ms, 0ms;
-  }
-
-  [data-page="invoice-2"] {
-    --slot: 1;
-  }
-
-  [data-page="form"] {
-    --slot: 2;
-    z-index: 1;
-  }
-
-  .is-moved [data-page="invoice-1"] {
-    --slot: 1;
-  }
-
-  .is-moved [data-page="invoice-2"] {
-    --slot: 2;
-  }
-
-  .is-moved [data-page="form"] {
-    --slot: 0;
-  }
-
-  .is-lifted [data-page="form"] {
-    box-shadow: var(--shadow-lg);
-    scale: 1.04;
-  }
-
-  .is-playing[data-cursor="form"] [data-page="form"],
-  .is-playing[data-cursor="front-page"]:not(.is-selected) [data-page="form"] {
-    box-shadow:
-      0 0 0 1px rgb(255 255 255 / 0.7),
-      var(--shadow-sheet);
-  }
-
-  /* Selected: the accent ring and a solid page-number badge. */
-  .is-selected [data-page="form"] {
-    box-shadow:
-      0 0 0 3px var(--color-mark),
-      var(--shadow-sheet);
-  }
-
-  .demo-preview {
-    position: relative;
-  }
+  .demo-tile:first-child { z-index: 1; }
 
   .demo-canvas {
     position: relative;
@@ -597,141 +275,24 @@
     overflow: hidden;
     border-radius: var(--radius-page);
     background: var(--color-subtle);
-    box-shadow: inset 0 0 0 1px var(--color-line);
-    transition: opacity 200ms var(--ease-tactile);
+    box-shadow: var(--shadow-card);
   }
 
-  /* Marked for deletion: a dimmed page under the soft danger badge. */
-  .is-marked [data-page="invoice-2"] {
-    outline: 2px dashed var(--color-cut);
-    outline-offset: 0.3em;
-  }
-
-  .is-marked [data-page="invoice-2"] .demo-canvas {
-    opacity: 0.45;
-  }
-
-  .demo-marked {
-    position: absolute;
-    top: 0.375em;
-    right: 0.375em;
-    display: inline-flex;
-    height: 1.25em;
-    align-items: center;
-    padding-inline: 0.5em;
-    border-radius: 999px;
-    background: var(--color-danger-subtle);
-    box-shadow: var(--shadow-badge);
-    color: var(--color-danger-fg);
-    font-size: 0.75em;
-    line-height: 1;
-    opacity: 0;
-    scale: 0.9;
-    transition-property: opacity, scale;
-    transition-duration: 200ms;
-    transition-timing-function: var(--ease-tactile);
-  }
-
-  .is-marked .demo-marked {
-    opacity: 1;
-    scale: 1;
-  }
+  .demo-stage { position: absolute; inset: 0; }
 
   .demo-controls {
-    display: flex;
-    height: 2.75em;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 0.25em;
-  }
-
-  .demo-label {
-    display: inline-flex;
-    min-width: 1.25em;
-    height: 1.25em;
-    align-items: center;
-    justify-content: center;
-    padding: 0 0.375em;
-    border-radius: 999px;
+    height: 3.25em;
+    gap: 0.7em;
     color: var(--color-fg-muted);
-    font-size: 0.75em;
+    font-size: 0.8em;
+    font-weight: 550;
     font-variant-numeric: tabular-nums;
-    transition-property: background-color, color;
-    transition-duration: 200ms;
   }
 
-  .demo-label .n-after,
-  .is-moved .demo-label .n-before {
-    display: none;
-  }
-
-  .is-moved .demo-label .n-after {
-    display: inline;
-  }
-
-  .is-selected [data-page="form"] .demo-label {
-    background: var(--color-mark);
-    color: var(--color-fg);
-  }
-
-  .demo-actions {
-    display: flex;
-  }
-
-  .demo-action {
-    display: grid;
-    width: 2.75em;
-    height: 2.75em;
-    place-items: center;
-    color: var(--color-fg-muted);
-  }
-
-  .demo-action::before {
-    grid-area: 1 / 1;
-    width: 2em;
-    height: 2em;
-    border-radius: 0.375em;
-    content: "";
-    transition-property: background-color, box-shadow;
-    transition-duration: 150ms;
-  }
-
-  .demo-action svg {
-    grid-area: 1 / 1;
-  }
-
-  .is-playing[data-cursor="rotate"] [data-page="form"] .demo-action-rotate,
-  .is-playing[data-cursor="delete"] [data-page="invoice-2"] .demo-action-delete {
-    color: var(--color-fg);
-  }
-
-  .is-playing[data-cursor="rotate"] [data-page="form"] .demo-action-rotate::before {
-    background: var(--color-hover);
-  }
-
-  .is-playing[data-cursor="delete"]:not(.is-marked)
-    [data-page="invoice-2"]
-    .demo-action-delete::before {
-    background: var(--color-hover);
-  }
-
-  .demo-action-delete .icon-restore,
-  .is-marked .demo-action-delete .icon-delete {
-    display: none;
-  }
-
-  .is-marked .demo-action-delete .icon-restore {
-    display: block;
-  }
-
-  .is-marked .demo-action-delete {
-    color: var(--color-danger-fg);
-  }
-
-  .is-marked .demo-action-delete::before {
-    background: var(--color-danger-subtle);
-    box-shadow: inset 0 0 0 1px var(--color-danger-line);
-  }
+  .demo-controls .demo-rotate { margin-left: auto; }
+  .demo-number { display: grid; }
+  .demo-number span { grid-area: 1 / 1; }
+  .number-before { display: none; }
 
   /* The pages, drawn at thumbnail scale. */
   .demo-sheet {
@@ -758,12 +319,6 @@
     background: var(--color-fg-subtle);
   }
 
-  .demo-sheet .sheet-heading {
-    height: 0.24em;
-    margin-top: 0.15em;
-    background: var(--color-fg-muted);
-  }
-
   .sheet-row {
     display: flex;
     align-items: center;
@@ -781,14 +336,9 @@
   }
 
   .sheet-title {
-    font-size: 0.62em;
+    font-size: 0.92em;
     font-weight: 700;
     letter-spacing: 0.01em;
-  }
-
-  .sheet-kicker {
-    color: var(--color-fg-subtle);
-    font-size: 0.36em;
   }
 
   .sheet-table {
@@ -809,7 +359,7 @@
     justify-content: flex-end;
     gap: 0.6em;
     margin-top: auto;
-    font-size: 0.36em;
+    font-size: 0.6em;
     font-weight: 700;
   }
 
@@ -867,175 +417,89 @@
     rotate: 45deg;
   }
 
-  .sheet-sign {
-    display: grid;
-    gap: 0.25em;
-    margin-top: auto;
-  }
 
-  .demo-frame .sheet-sign svg {
-    width: 4.2em;
-    height: 1.1em;
-    padding-bottom: 0.1em;
-    border-bottom: 1px solid var(--color-fg-subtle);
-    stroke: #1e3a8a;
-    stroke-width: 1.4;
-  }
-
-  /* The scanned form arrives on its side; rotating it turns it upright,
-       and the page grows to fill the tile as the editor's preview does. */
-  .demo-stage {
-    position: absolute;
-    inset: 0;
-    rotate: -90deg;
-    scale: 0.75;
-    transition-property: rotate, scale;
-    transition-duration: 550ms;
-    transition-timing-function: var(--ease-tactile);
-  }
-
-  .is-rotated .demo-stage {
-    rotate: 0deg;
-    scale: 1;
-  }
-
-  .demo-download {
-    height: 2.4em;
-    gap: 0.4em;
-    padding-inline: 0.65em;
-    border-radius: 0.35em;
-    background: var(--color-primary);
-    box-shadow: var(--shadow-primary);
-    color: var(--color-primary-foreground);
-    font-size: 0.65em;
-    font-weight: 500;
-    transition: scale 150ms;
-  }
-  .is-download-open .demo-download,
-  [data-cursor="download"] .demo-download {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-  }
-  .is-clicking[data-cursor="download"] .demo-download {
-    scale: 0.97;
-  }
-  .demo-download-menu {
-    position: absolute;
-    top: 5.35em;
-    right: 0.5em;
-    display: grid;
-    gap: 0.3em;
-    width: 12em;
-    padding: 0.65em;
-    border-radius: 0.45em;
-    background: var(--color-surface);
-    box-shadow: var(--shadow-menu);
-    font-size: 0.7em;
-    opacity: 0;
-    visibility: hidden;
-    translate: 0 -0.3em;
-    transition:
-      opacity 180ms,
-      translate 180ms,
-      visibility 180ms;
-  }
-  .demo-download-menu > * {
-    padding: 0.5em;
-  }
-  .demo-menu-caption {
+  figcaption {
+    min-height: 3.25rem;
+    justify-content: space-between;
+    flex-wrap: wrap;
     color: var(--color-fg-muted);
-    font-size: 0.85em;
-  }
-  .demo-download-menu b {
-    border-radius: 0.35em;
-    background: var(--color-hover);
-    font-weight: 500;
-  }
-  .demo-menu-disabled {
-    opacity: 0.4;
-  }
-  .is-download-open .demo-download-menu {
-    opacity: 1;
-    visibility: visible;
-    translate: 0 0;
+    @apply text-body-sm;
   }
 
-  /* The pointer is only part of the loop, never the still frame. */
-  .demo-cursor {
-    --x: 31em;
-    --y: 20em;
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 3;
-    opacity: 0;
-    translate: var(--x) var(--y);
-    filter: drop-shadow(0 1px 1px rgb(25 27 23 / 0.25));
-    transition-property: translate, opacity, scale;
-    transition-duration: 700ms, 250ms, 120ms;
-    transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1), ease, ease;
+  button {
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+    gap: 0.25rem;
+    border-radius: var(--radius-control);
+    color: var(--color-fg);
+    cursor: pointer;
+    touch-action: manipulation;
+    @apply text-ui-sm;
   }
+  button:hover { background: var(--color-hover); }
+  .pause, .playing:not(.paused) + figcaption .play { display: none; }
+  .playing:not(.paused) + figcaption .pause { display: block; }
 
   .demo-frame .demo-cursor {
-    width: 1.5em;
-    height: 1.5em;
+    position: absolute;
+    z-index: 3;
+    bottom: 0;
+    left: 0;
+    width: 5%;
+    height: auto;
     fill: var(--color-fg);
     stroke: var(--color-white);
     stroke-width: 1.5;
-    transform-origin: 0.3em 0.2em;
-  }
-
-  .is-playing[data-cursor] .demo-cursor {
-    opacity: 1;
-  }
-
-  .is-playing[data-cursor=""] .demo-cursor {
     opacity: 0;
   }
 
-  .is-clicking .demo-cursor {
-    scale: 0.85;
+  .finished .demo-download-menu { opacity: 1; }
+
+  /* All tracks share one timeline so pause and replay include the pointer. */
+  @media (prefers-reduced-motion: no-preference) {
+    .playing :is(.demo-tile, .demo-stage, .demo-cursor, .demo-download-menu, .number-before, .number-after) {
+      animation-duration: 6s;
+      animation-fill-mode: both;
+      animation-timing-function: var(--ease-tactile);
+    }
+    .playing:is(.paused, .offscreen) * { animation-play-state: paused; }
+    .playing .demo-tile:first-child { animation-name: move-form; }
+    .playing .demo-tile:last-child { animation-name: move-invoice; }
+    .playing .demo-stage { animation-name: rotate-form; }
+    .playing .demo-cursor { animation-name: point; }
+    .playing .demo-download-menu { animation-name: open-menu; }
+    .playing .number-before { display: block; animation-name: old-number; }
+    .playing .number-after { animation-name: new-number; }
   }
 
-  /* Cursor targets, from the tile and bar geometry above (the tip sits at
-       0.3em, 0.2em of the icon). */
-  [data-cursor="form"] .demo-cursor {
-    --x: 29.2em;
-    --y: 10.4em;
+  @keyframes move-form {
+    0%, 10% { transform: translateX(11.5em); }
+    15% { transform: translateX(11.5em) scale(1.04); }
+    35% { transform: translateX(0) scale(1.04); }
+    40%, 100% { transform: none; }
   }
-
-  [data-cursor="front"] .demo-cursor {
-    --x: 6.2em;
-    --y: 10.4em;
+  @keyframes move-invoice {
+    0%, 15% { transform: translateX(-11.5em); }
+    35%, 100% { transform: none; }
   }
-
-  [data-cursor="rotate"] .demo-cursor {
-    --x: 9.6em;
-    --y: 18.85em;
+  @keyframes rotate-form {
+    0%, 54% { transform: rotate(-90deg) scale(0.75); }
+    66%, 100% { transform: none; }
   }
-
-  [data-cursor="front-page"] .demo-cursor {
-    --x: 6.4em;
-    --y: 8.6em;
+  @keyframes old-number { 0%, 24% { opacity: 1; } 25%, 100% { opacity: 0; } }
+  @keyframes new-number { 0%, 24% { opacity: 0; } 25%, 100% { opacity: 1; } }
+  /* The pointer tracks both tiles from the bottom of the fixed-ratio mat.
+     Only the header above it scales with the UI text size. */
+  @keyframes point {
+    0% { transform: translate(71cqi, -33cqi); opacity: 0; }
+    10%, 15% { transform: translate(71cqi, -33cqi); opacity: 1; }
+    35%, 40% { transform: translate(27cqi, -33cqi); }
+    54%, 66% { transform: translate(38cqi, -6.8cqi); }
+    83%, 90% { transform: translate(84cqi, calc(-68cqi - 2em)); opacity: 1; }
+    100% { transform: translate(84cqi, calc(-68cqi - 2em)); opacity: 0; }
   }
-
-  [data-cursor="delete"] .demo-cursor {
-    --x: 29.85em;
-    --y: 21.6em;
-  }
-
-  [data-cursor="clear"] .demo-cursor {
-    --x: 34.2em;
-    --y: 4.7em;
-  }
-
-  [data-cursor="download"] .demo-cursor {
-    --x: 32.9em;
-    --y: 1.7em;
-  }
-
-  .is-instant,
-  .is-instant * {
-    transition: none !important;
+  @keyframes open-menu {
+    0%, 84% { opacity: 0; transform: translateY(-0.25em); }
+    88%, 100% { opacity: 1; transform: none; }
   }
 </style>

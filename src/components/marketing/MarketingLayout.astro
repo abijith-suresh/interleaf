@@ -2,17 +2,14 @@
 import Layout from "../../layouts/Layout.astro";
 import Footer from "../shared/Footer.astro";
 import Nav from "../shared/Nav.astro";
-import MarketingCta from "./MarketingCta.astro";
 
 interface Props {
   title: string;
   description?: string;
   currentPage?: string;
-  /** The closing band above the footer. Every inner page ends with it; home has its own hero action. */
-  closingCta?: boolean;
 }
 
-const { title, description, currentPage, closingCta = true } = Astro.props;
+const { title, description, currentPage } = Astro.props;
 ---
 
 <Layout title={title} description={description}>
@@ -22,7 +19,6 @@ const { title, description, currentPage, closingCta = true } = Astro.props;
     <div class="marketing-content" transition:animate="none">
       <main id="main-content">
         <slot />
-        {closingCta && <MarketingCta />}
       </main>
     </div>
 

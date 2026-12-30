@@ -11,8 +11,8 @@ import {
 
 const pages: Record<string, { title: string; description: string }> = {
   index: {
-    title: "Make the\ndocument ready.",
-    description: "PDFs and images. Your files never leave your device.",
+    title: "Combine and\norganize PDFs.",
+    description: "Arrange pages and fill simple forms. Your files never leave your device.",
   },
   app: {
     title: "Editor",
@@ -20,7 +20,7 @@ const pages: Record<string, { title: string; description: string }> = {
   },
   features: {
     title: "Features",
-    description: "Everything before the export.",
+    description: "Combine files, arrange pages and fill simple forms.",
   },
   privacy: {
     title: "Privacy",
@@ -31,8 +31,8 @@ const pages: Record<string, { title: string; description: string }> = {
     description: "The terms for using Interleaf.",
   },
   faq: {
-    title: "Questions,\nanswered.",
-    description: "Short answers about Interleaf.",
+    title: "Frequently asked\nquestions",
+    description: "Privacy, supported files and working with forms.",
   },
 };
 
