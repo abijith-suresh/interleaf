@@ -1158,7 +1158,7 @@ export default function Editor() {
 
     if (!pages[index]) return;
     const markedForDeletion = pages[index].markedForDeletion;
-    organize(markedForDeletion ? "restore" : "mark for deletion", () =>
+    organize(markedForDeletion ? "restore" : "exclude from download", () =>
       setPages(index, "markedForDeletion", !markedForDeletion)
     );
     setStatusMessage(
@@ -1231,7 +1231,7 @@ export default function Editor() {
     const index = documentPageIndex(pageId);
     if (index < 0) return;
     const marked = pages[index].markedForDeletion;
-    organize(marked ? "restore" : "mark for deletion", () =>
+    organize(marked ? "restore" : "exclude from download", () =>
       setPages(index, "markedForDeletion", !marked)
     );
     setStatusMessage(
@@ -1246,7 +1246,7 @@ export default function Editor() {
     const action = selectedDeletionAction();
     const markForDeletion = action === "mark";
 
-    organize(markForDeletion ? "mark for deletion" : "restore", () => {
+    organize(markForDeletion ? "exclude from download" : "restore", () => {
       for (const index of selectedIndices()) {
         setPages(index, "markedForDeletion", markForDeletion);
       }
