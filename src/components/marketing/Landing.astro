@@ -6,16 +6,16 @@ const base = import.meta.env.BASE_URL;
 
 const steps = [
   {
-    title: "Bring files together",
-    body: "Open PDFs and images at once, or add more as you go.",
+    title: "Choose your files",
+    body: "Open PDFs, PNGs and JPEGs together. Each image becomes a page.",
   },
   {
-    title: "Put pages in order",
-    body: "Reorder, rotate, or duplicate pages, then add text and checkmarks.",
+    title: "Arrange and fill",
+    body: "Drag pages into order in Pages view. Switch to Document to add text and checkmarks.",
   },
   {
-    title: "Download one PDF",
-    body: "Download the PDF, extract selected pages, or export PNG images.",
+    title: "Choose what to save",
+    body: "Download all included pages or just your selection as a PDF or PNG images.",
   },
 ];
 ---
@@ -23,15 +23,14 @@ const steps = [
 <MarketingHero variant="home" titleId="landing-title">
   <div slot="primary" class="landing-hero-copy">
     <h1 id="landing-title" class="marketing-hero-title landing-hero-title">
-      Make the<br />
-      document ready.
+      Combine and organize PDFs.
     </h1>
     <p class="marketing-lede">
-      Combine PDFs and images, put every page in order, and download one PDF. Your files
-      never leave your device.
+      Arrange pages, fill simple forms and download your PDF. Your files never leave your device.
     </p>
     <div class="landing-hero-action">
       <a class="marketing-button" href={base + "app"}>Open editor</a>
+      <span>Free and open source</span>
     </div>
   </div>
 
@@ -42,7 +41,7 @@ const steps = [
   <div class="marketing-container">
     <div class="marketing-section-head">
       <h2 id="workflow-title" class="marketing-section-title">
-        From a stack of files to one finished PDF.
+        How it works
       </h2>
     </div>
 
@@ -72,16 +71,18 @@ const steps = [
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem 1rem;
-    margin-top: 2.5rem;
+    margin-top: 2rem;
+    color: var(--color-fg-muted);
+    font-size: 0.875rem;
+  }
+
+  @media (max-width: 47.99rem) {
+    .landing-hero-action {
+      justify-content: center;
+    }
   }
 
   /* The steps sit under an ink ruler, measured like the mat. */
-  .landing-steps {
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-
   .landing-steps::before {
     display: block;
     height: 1.5rem;
