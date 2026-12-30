@@ -286,6 +286,7 @@ test("point placement, validation, editing, movement, rotation and history retai
   await page.getByTestId("editor-redo-button").click();
   await expect(page.getByRole("button", { name: "Edit text: Changed", exact: true })).toBeVisible();
   await page.getByTestId("editor-pages-view-button").click();
+  await page.getByTestId("editor-page-actions").nth(0).click();
   await page.getByRole("button", { name: "Duplicate page 1", exact: true }).click();
   await page.getByTestId("editor-document-view-button").click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();

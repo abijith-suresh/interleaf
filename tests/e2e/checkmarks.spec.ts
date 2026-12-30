@@ -192,6 +192,7 @@ test("point placement, drag, cancel, independent text and checkmark history, dup
   await page.getByLabel("Text", { exact: true }).fill("Answer");
   await page.getByRole("button", { name: "Save text", exact: true }).click();
   await page.getByTestId("editor-pages-view-button").click();
+  await page.getByTestId("editor-page-actions").nth(0).click();
   await page.getByRole("button", { name: "Duplicate page 1", exact: true }).click();
   await page.getByTestId("editor-document-view-button").click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();

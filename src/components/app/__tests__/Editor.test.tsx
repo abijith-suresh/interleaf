@@ -104,7 +104,12 @@ function selectFile(input: "upload" | "add", file: File) {
   selectFiles(input, [file]);
 }
 
-const pageButtonName = /^Page \d+(, marked for deletion)?$/;
+function pageAction(number: number, name: string) {
+  fireEvent.click(screen.getByRole("button", { name: `Actions for page ${number}` }));
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+const pageButtonName = /^Page \d+(, excluded)?$/;
 const getPages = () => screen.getAllByRole("button", { name: pageButtonName });
 const findPages = () => screen.findAllByRole("button", { name: pageButtonName });
 
@@ -227,7 +232,7 @@ describe("Editor", () => {
     const second = makeFile("same.pdf");
     await openPDF(first);
     expect(screen.getByTestId("editor-undo-button")).toHaveAttribute("aria-disabled", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate page 1" }));
+    pageAction(1, "Duplicate page 1");
     const copied = await exportedState();
     selectFiles("add", [
       second,
@@ -263,7 +268,7 @@ describe("Editor", () => {
     expect(pdfServiceMocks.loadPDF.mock.calls.at(-1)?.[0]).toBe(generated);
     expect(pdfOperationsMocks.imagesToPDF).toHaveBeenCalledTimes(1);
     await step("undo");
-    fireEvent.click(screen.getByRole("button", { name: "Mark page 1 for deletion" }));
+    pageAction(1, "Exclude page 1 from download");
     expect(screen.getByTestId("editor-redo-button")).toHaveAttribute("aria-disabled", "true");
     await step("undo");
     await step("undo");
@@ -514,7 +519,7 @@ describe("Editor", () => {
     fireEvent.click(screen.getByTestId("editor-rotate-button"));
     fireEvent.click(screen.getByTestId("editor-delete-button"));
     fireEvent.click(screen.getByTestId("editor-delete-button"));
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate page 2" }));
+    pageAction(2, "Duplicate page 2");
     await waitFor(() => expect(getPages()[2]).toHaveFocus());
     fireEvent.keyDown(getPages()[2], { key: "ArrowRight", altKey: true });
     const changed = await state();
@@ -562,7 +567,7 @@ describe("Editor", () => {
   it("retains focus when undo removes a copy and when the history button becomes unavailable", async () => {
     await openPDF();
     getPages()[0].focus();
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate page 1" }));
+    pageAction(1, "Duplicate page 1");
     await waitFor(() => expect(getPages()[1]).toHaveFocus());
     const undoEvent = new KeyboardEvent("keydown", {
       key: "z",
@@ -696,7 +701,7 @@ describe("Editor", () => {
       "aria-label",
       "Undo add files"
     );
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate page 1" }));
+    pageAction(1, "Duplicate page 1");
     fireEvent.click(screen.getByTestId("editor-files-button"));
     fireEvent.click(screen.getAllByTestId("editor-file-remove")[0]);
     await waitFor(() => expect(pdfServiceMocks.releaseFile).toHaveBeenCalledWith(first));
@@ -732,10 +737,10 @@ describe("Editor", () => {
     await openDownloadMenu();
     expect(screen.getByTestId("editor-compress-button")).toHaveAttribute("aria-disabled", "false");
     fireEvent.keyDown(screen.getByTestId("editor-compress-button"), { key: "Escape" });
-    fireEvent.click(screen.getByRole("button", { name: "Mark page 1 for deletion" }));
+    pageAction(1, "Exclude page 1 from download");
     expect(screen.getByTestId("editor-redo-button")).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByTestId("editor-undo-button"));
-    expect(screen.getByRole("button", { name: "Mark page 1 for deletion" })).toBeInTheDocument();
+    expect(getPages()[0]).toHaveAttribute("data-marked-for-deletion", "false");
     await openDownloadMenu();
     expect(screen.getByTestId("editor-compress-button")).toHaveAttribute("aria-disabled", "false");
   });
@@ -765,7 +770,7 @@ describe("Editor", () => {
 
   it("keeps Document keyboard history usable when a focused copy or navigation action disappears", async () => {
     await openPDF();
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate page 3" }));
+    pageAction(3, "Duplicate page 3");
     fireEvent.click(screen.getByTestId("editor-document-view-button"));
     await waitFor(() => expect(screen.getByTestId("editor-document-view-button")).toHaveFocus());
     const copy = screen.getByRole("button", { name: "View page 4" });
@@ -853,8 +858,8 @@ describe("Editor", () => {
   it("keeps marked pages inspectable after history restores their selection in Document", async () => {
     await openPDF();
     fireEvent.click(getPages()[1]);
-    fireEvent.click(screen.getByRole("button", { name: "Mark page 2 for deletion" }));
-    fireEvent.click(screen.getByRole("button", { name: "Restore page 2" }));
+    pageAction(2, "Exclude page 2 from download");
+    pageAction(2, "Restore page 2");
     fireEvent.click(screen.getByTestId("editor-document-view-button"));
     fireEvent.click(screen.getByTestId("editor-undo-button"));
     expect(screen.getByTestId("editor-viewer-title")).toHaveTextContent("Page 2");
@@ -873,7 +878,7 @@ describe("Editor", () => {
     const view = render(() => <Editor />);
     selectFiles("upload", [makeFile()]);
     await findPages();
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate page 1" }));
+    pageAction(1, "Duplicate page 1");
     await waitFor(() => expect(getPages()[1]).toHaveFocus());
     fireEvent.keyDown(getPages()[1], { key: "z", ctrlKey: true });
     const download = screen.getByTestId("editor-download-menu-button");
@@ -899,7 +904,7 @@ describe("Editor", () => {
     expect(undo).toHaveAttribute("aria-disabled", "true");
 
     for (let copies = 1; copies <= 33; copies++) {
-      fireEvent.click(screen.getByRole("button", { name: "Duplicate page 1" }));
+      pageAction(1, "Duplicate page 1");
       expect(pageTiles()).toHaveLength(copies + 1);
     }
 
@@ -945,9 +950,9 @@ describe("Editor", () => {
     const file = makeFile();
     await openPDF(file);
     fireEvent.click(screen.getByRole("button", { name: "Rotate page 2 90 degrees" }));
-    fireEvent.click(screen.getByRole("button", { name: "Mark page 2 for deletion" }));
+    pageAction(2, "Exclude page 2 from download");
     for (let repeat = 0; repeat < 5; repeat++) {
-      fireEvent.click(screen.getByRole("button", { name: "Duplicate page 2" }));
+      pageAction(2, "Duplicate page 2");
     }
     expect(getPages()).toHaveLength(8);
     expect(getPages().every((page) => page.getAttribute("aria-pressed") === "false")).toBe(true);
@@ -955,8 +960,8 @@ describe("Editor", () => {
     expect(screen.getByTestId("editor-status-message")).toHaveTextContent(
       "Duplicated page 2 as page 3."
     );
-    expect(screen.getByRole("button", { name: "Restore page 2" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Mark page 3 for deletion" })).toBeInTheDocument();
+    expect(getPages()[1]).toHaveAttribute("data-marked-for-deletion", "true");
+    expect(getPages()[2]).toHaveAttribute("data-marked-for-deletion", "false");
     expect(pdfServiceMocks.loadPDF).toHaveBeenCalledExactlyOnceWith(file);
     expect(pdfOperationsMocks.buildPDF).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Document" }));
@@ -984,12 +989,12 @@ describe("Editor", () => {
     render(() => <Editor />);
     selectFiles("upload", [first, second]);
     await waitFor(() => expect(getPages()).toHaveLength(6));
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate page 1" }));
+    pageAction(1, "Duplicate page 1");
     fireEvent.click(getPages()[1]);
     fireEvent.click(screen.getByRole("button", { name: "Rotate page 2 90 degrees" }));
-    fireEvent.click(screen.getByRole("button", { name: "Mark page 2 for deletion" }));
-    expect(screen.getByRole("button", { name: "Mark page 1 for deletion" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Restore page 2" }));
+    pageAction(2, "Exclude page 2 from download");
+    expect(getPages()[0]).toHaveAttribute("data-marked-for-deletion", "false");
+    pageAction(2, "Restore page 2");
     fireEvent.keyDown(getPages()[1], { altKey: true, key: "ArrowRight" });
     expect(getPages()[2]).toHaveAttribute("aria-pressed", "true");
     await exportCurrent();
@@ -1015,7 +1020,7 @@ describe("Editor", () => {
 
   it("disables untouched compression after duplication even when selection is cleared", async () => {
     await openPDF();
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate page 3" }));
+    pageAction(3, "Duplicate page 3");
     fireEvent.click(getPages()[3]);
     await openDownloadMenu();
     expect(screen.getByTestId("editor-compress-button")).toHaveAttribute("aria-disabled", "true");
@@ -1524,7 +1529,7 @@ describe("Editor", () => {
       "Rotate selected page left 90 degrees",
       "Rotate selected page right 90 degrees",
       "Duplicate selected page",
-      "Mark for deletion",
+      "Exclude from download",
     ]) {
       expect(screen.getByRole("button", { name })).toHaveAttribute("aria-disabled", "false");
     }
@@ -1648,11 +1653,11 @@ describe("Editor", () => {
     fireEvent.click(tiles[0]);
     fireEvent.click(screen.getByTestId("editor-select-all-button"));
     await waitFor(() => expect(tiles[0].getAttribute("aria-pressed")).toBe("true"));
-    expect(screen.getByTestId("editor-delete-button")).toHaveTextContent("Mark for deletion");
+    expect(screen.getByTestId("editor-delete-button")).toHaveTextContent("Exclude from download");
     fireEvent.click(screen.getByTestId("editor-delete-button"));
 
     await waitFor(() =>
-      expect(screen.getAllByRole("button", { name: /^Restore page [0-9]+$/ })).toHaveLength(3)
+      expect(getPages().filter((page) => page.dataset.markedForDeletion === "true")).toHaveLength(3)
     );
     expect(screen.getByTestId("editor-status-bar")).toHaveTextContent("0 included · 3 excluded.");
     expect(screen.getByTestId("editor-page-count")).toHaveTextContent("0 included · 3 excluded");
@@ -1669,10 +1674,10 @@ describe("Editor", () => {
 
     fireEvent.click(screen.getByTestId("editor-delete-button"));
     await waitFor(() => {
-      expect(
-        screen.getAllByRole("button", { name: /^Mark page [0-9]+ for deletion$/ })
-      ).toHaveLength(3);
-      expect(screen.getByTestId("editor-delete-button")).toHaveTextContent("Mark for deletion");
+      expect(getPages().filter((page) => page.dataset.markedForDeletion === "false")).toHaveLength(
+        3
+      );
+      expect(screen.getByTestId("editor-delete-button")).toHaveTextContent("Exclude from download");
     });
   });
 
@@ -1710,7 +1715,7 @@ describe("Editor", () => {
   it("keeps a selected copy's focus, active ID and export identity separate from its source", async () => {
     const file = makeFile();
     await openPDF(file);
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate page 1" }));
+    pageAction(1, "Duplicate page 1");
     const copy = getPages()[1];
     const original = getPages()[0];
     await waitFor(() => expect(copy).toHaveFocus());
@@ -1877,33 +1882,25 @@ describe("Editor", () => {
       expect(screen.getByTestId("editor-status-message")).toHaveTextContent("Rotated page 2.")
     );
 
-    const deleteButtons = await screen.findAllByRole("button", {
-      name: /^Mark page \d+ for deletion$/,
-    });
-    fireEvent.click(deleteButtons[1]);
+    pageAction(2, "Exclude page 2 from download");
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Restore page 2" })).toBeInTheDocument();
+      expect(getPages()[1]).toHaveAttribute("data-marked-for-deletion", "true");
       expect(tiles[1]).toHaveAttribute("aria-pressed", "false");
-      expect(deleteButtons[1]).toHaveAccessibleName("Restore page 2");
-      expect(deleteButtons[1]).not.toHaveAttribute("aria-pressed");
     });
 
-    fireEvent.click(deleteButtons[1]);
+    pageAction(2, "Restore page 2");
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Mark page 2 for deletion" })).toBeInTheDocument();
+      expect(getPages()[1]).toHaveAttribute("data-marked-for-deletion", "false");
     });
   });
 
   it("labels exports by active selected pages", async () => {
     const tiles = await openPDF();
-    const deleteButtons = await screen.findAllByRole("button", {
-      name: /^Mark page \d+ for deletion$/,
-    });
 
     fireEvent.click(tiles[0]);
-    fireEvent.click(deleteButtons[0]);
+    pageAction(1, "Exclude page 1 from download");
     fireEvent.click(tiles[1]);
 
     await waitFor(() => {
@@ -1917,11 +1914,11 @@ describe("Editor", () => {
         "Selected PDF · 1 included · 1 excluded"
       );
     });
-    expect(screen.getByTestId("editor-delete-button")).toHaveTextContent("Mark for deletion");
+    expect(screen.getByTestId("editor-delete-button")).toHaveTextContent("Exclude from download");
     fireEvent.click(screen.getByTestId("editor-delete-button"));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Restore page 1" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Restore page 2" })).toBeInTheDocument();
+      expect(getPages()[0]).toHaveAttribute("data-marked-for-deletion", "true");
+      expect(getPages()[1]).toHaveAttribute("data-marked-for-deletion", "true");
       expect(screen.getByTestId("editor-selection-title")).toHaveTextContent(
         "2 selected · 2 excluded"
       );
@@ -2119,7 +2116,7 @@ describe("Editor", () => {
     await openPDF();
     fireEvent.click(getPages()[0]);
     fireEvent.click(getPages()[2]);
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate page 1" }));
+    pageAction(1, "Duplicate page 1");
     await waitFor(() => expect(getPages()[1]).toHaveFocus());
     expect(getPages().map((page) => page.getAttribute("aria-pressed"))).toEqual([
       "true",
@@ -2141,8 +2138,7 @@ describe("Editor", () => {
       ).filter((button) => button.tabIndex === 0);
     expect(tabStops()).toEqual([
       tiles[0],
-      screen.getByRole("button", { name: "Duplicate page 1" }),
-      screen.getByRole("button", { name: "Mark page 1 for deletion" }),
+      screen.getByRole("button", { name: "Actions for page 1" }),
       screen.getByRole("button", { name: "Rotate page 1 90 degrees" }),
     ]);
     expect(tiles[0]).toHaveAccessibleDescription(/Use the arrow keys to move between pages/);
@@ -2170,9 +2166,9 @@ describe("Editor", () => {
     fireEvent.keyDown(tiles[1], { key: "r", ctrlKey: true });
     expect(canvas()).toHaveStyle({ "--page-rotation": "90deg" });
     fireEvent.keyDown(tiles[1], { key: "Delete" });
-    expect(screen.getByRole("button", { name: "Restore page 2" })).toBeInTheDocument();
+    expect(getPages()[1]).toHaveAttribute("data-marked-for-deletion", "true");
     fireEvent.keyDown(tiles[1], { key: "Backspace" });
-    expect(screen.getByRole("button", { name: "Mark page 2 for deletion" })).toBeInTheDocument();
+    expect(getPages()[1]).toHaveAttribute("data-marked-for-deletion", "false");
     expect(tiles[1]).toHaveFocus();
     expect(screen.getByTestId("editor-undo-button")).toHaveAttribute("aria-label", "Undo restore");
   });

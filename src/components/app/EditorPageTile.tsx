@@ -21,8 +21,9 @@ interface Props {
   onClick: () => void;
   onKeyDown: (e: KeyboardEvent) => void;
   onRotate: (e: MouseEvent) => void;
-  onDelete: (e: MouseEvent) => void;
-  onDuplicate: (e: MouseEvent) => void;
+  current: boolean;
+  onOpen: () => void;
+  onActions: () => void;
   onDragStart: (e: DragEvent) => void;
   onDragOver: (e: DragEvent) => void;
   onDragEnter: (e: DragEvent) => void;
@@ -39,7 +40,6 @@ export default function EditorPageTile(props: Props) {
   const [touchLifted, setTouchLifted] = createSignal(false);
   let pressedAction = false;
   let tile!: HTMLLIElement;
-  let hitarea: HTMLButtonElement | undefined;
   let touchDragTimer: number | null = null;
   let touchDragId: number | null = null;
   let touchStartX = 0;
@@ -59,7 +59,7 @@ export default function EditorPageTile(props: Props) {
   };
 
   const handleTouchStart = (event: TouchEvent) => {
-    if (props.busy || event.touches.length !== 1) return;
+    if (pressedAction || props.busy || event.touches.length !== 1) return;
     resetTouchDrag();
     const touch = event.touches[0];
     touchDragId = touch.identifier;
@@ -130,8 +130,7 @@ export default function EditorPageTile(props: Props) {
       window.removeEventListener("pointerup", resetPress, true);
       window.removeEventListener("pointercancel", resetPress, true);
     });
-    const element = hitarea;
-    if (!element) return;
+    const element = tile;
     element.addEventListener("touchstart", handleTouchStart, { passive: true });
     element.addEventListener("touchmove", handleTouchMove, { passive: false });
     element.addEventListener("touchend", endTouchDrag, { passive: false });
@@ -185,59 +184,52 @@ export default function EditorPageTile(props: Props) {
           scrollRoot={props.scrollRoot}
         />
         <button
-          ref={hitarea}
+          type="button"
+          class="editor-page-hitarea"
+          data-testid="editor-page-open"
+          aria-label={`Open page ${props.index + 1} in Document`}
+          aria-current={props.current ? "page" : undefined}
+          tabIndex={-1}
+          disabled={props.busy}
+          onClick={props.onOpen}
+        />
+      </div>
+      <div class="page-controls">
+        <button
           type="button"
           data-testid="editor-page-tile"
           data-page-index={props.index}
           data-source-page={props.page.sourcePageNumber}
           data-selected={props.selected}
           data-marked-for-deletion={props.page.markedForDeletion}
-          class="editor-page-hitarea"
+          class="page-label"
           aria-pressed={props.selected}
           aria-label={
             props.page.markedForDeletion
-              ? `Page ${props.index + 1}, marked for deletion`
+              ? `Page ${props.index + 1}, excluded`
               : `Page ${props.index + 1}`
           }
           aria-describedby="editor-page-grid-help"
-          aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End Space R Delete Backspace Alt+ArrowLeft Alt+ArrowRight"
+          aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End Space Enter R Delete Backspace Alt+ArrowLeft Alt+ArrowRight"
           tabIndex={props.tabStop ? 0 : -1}
           disabled={props.busy}
           onClick={props.onClick}
           onKeyDown={props.onKeyDown}
-        />
-      </div>
-      <div class="page-controls">
-        <span class="page-label" aria-hidden="true">
+        >
+          <span aria-hidden="true">{props.selected ? "✓" : ""}</span>
           {props.index + 1}
-        </span>
+        </button>
         <span class="page-action-buttons">
           <EditorButton
-            data-testid="editor-page-duplicate-button"
-            class="btn-page-duplicate"
-            title="Duplicate"
-            aria-label={`Duplicate page ${props.index + 1}`}
+            data-testid="editor-page-actions"
+            aria-label={`Actions for page ${props.index + 1}`}
+            aria-haspopup="dialog"
+            title="Page actions"
             tabIndex={props.tabStop ? 0 : -1}
             disabled={props.busy}
-            onClick={props.onDuplicate}
+            onClick={props.onActions}
             variant="plain"
-            icon="copy"
-          />
-          <EditorButton
-            data-testid="editor-page-delete-button"
-            class="btn-page-delete"
-            classList={{ "is-marked": props.page.markedForDeletion }}
-            title={props.page.markedForDeletion ? "Restore" : "Mark for deletion"}
-            aria-label={
-              props.page.markedForDeletion
-                ? `Restore page ${props.index + 1}`
-                : `Mark page ${props.index + 1} for deletion`
-            }
-            tabIndex={props.tabStop ? 0 : -1}
-            disabled={props.busy}
-            onClick={props.onDelete}
-            variant="danger"
-            icon={props.page.markedForDeletion ? "restore" : "delete"}
+            icon="more"
           />
           <EditorButton
             data-testid="editor-page-rotate-button"

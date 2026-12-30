@@ -23,7 +23,9 @@ test("copies retain independent organization, real PDF/PNG content and source re
   const tiles = page.getByTestId("editor-page-tile");
   const rows = page.locator(".editor-page-grid > li");
   await page.getByRole("button", { name: "Rotate page 1 90 degrees", exact: true }).click();
-  await page.getByRole("button", { name: "Mark page 1 for deletion", exact: true }).click();
+  await page.getByTestId("editor-page-actions").nth(0).click();
+  await page.getByRole("button", { name: "Exclude page 1 from download", exact: true }).click();
+  await page.getByTestId("editor-page-actions").nth(0).click();
   const copy = page.getByRole("button", { name: "Duplicate page 1", exact: true });
   await copy.focus();
   await page.keyboard.press("Enter");
@@ -36,18 +38,8 @@ test("copies retain independent organization, real PDF/PNG content and source re
   );
   await page.keyboard.press("Space");
   await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    tiles
-      .nth(0)
-      .locator("xpath=ancestor::li")
-      .getByRole("button", { name: /^Restore page [0-9]+$/ })
-  ).toBeVisible();
-  await expect(
-    tiles
-      .nth(1)
-      .locator("xpath=ancestor::li")
-      .getByRole("button", { name: /^Mark page [0-9]+ for deletion$/ })
-  ).toBeVisible();
+  await expect(tiles.nth(0)).toHaveAttribute("data-marked-for-deletion", "true");
+  await expect(tiles.nth(1)).toHaveAttribute("data-marked-for-deletion", "false");
   await expect(rows.nth(1).getByTestId("editor-page-canvas")).toHaveCSS("--page-rotation", "90deg");
   await page.getByTestId("editor-document-view-button").click();
   await expect(page.getByTestId("editor-viewer-title")).toHaveText("Page 2");
@@ -86,15 +78,13 @@ test("copies retain independent organization, real PDF/PNG content and source re
     },
   ]);
   await page.getByTestId("editor-pages-view-button").click();
+  await page.getByTestId("editor-page-actions").nth(1).click();
   await page.getByRole("button", { name: "Duplicate page 2", exact: true }).click();
   await page.getByRole("button", { name: "Rotate page 3 90 degrees", exact: true }).click();
-  await page.getByRole("button", { name: "Mark page 3 for deletion", exact: true }).click();
-  await expect(
-    tiles
-      .nth(1)
-      .locator("xpath=ancestor::li")
-      .getByRole("button", { name: /^Mark page [0-9]+ for deletion$/ })
-  ).toBeVisible();
+  await page.getByTestId("editor-page-actions").nth(2).click();
+  await page.getByRole("button", { name: "Exclude page 3 from download", exact: true }).click();
+  await expect(tiles.nth(1)).toHaveAttribute("data-marked-for-deletion", "false");
+  await page.getByTestId("editor-page-actions").nth(2).click();
   await page.getByRole("button", { name: "Restore page 3", exact: true }).click();
   await tiles.nth(2).focus();
   await page.keyboard.press("Space");
@@ -138,7 +128,9 @@ test("repeated form source pages keep the existing separate copyPages export bas
   }
   await page.goto("/app");
   await page.getByTestId("editor-upload-input").setInputFiles(input);
+  await page.getByTestId("editor-page-actions").nth(0).click();
   await page.getByRole("button", { name: "Duplicate page 1", exact: true }).click();
+  await page.getByTestId("editor-page-actions").nth(1).click();
   await page.getByRole("button", { name: "Duplicate page 2", exact: true }).click();
   await page.getByTestId("editor-undo-button").click();
   await page.getByTestId("editor-redo-button").click();

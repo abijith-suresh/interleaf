@@ -67,6 +67,7 @@ test("keyboard reorder retains logical page focus at 1280px", async ({ page }) =
   }
   await page.keyboard.press("Space");
   await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("editor-page-actions").nth(1).click();
   await page.getByRole("button", { name: "Duplicate page 2", exact: true }).click();
   await expect(tiles.nth(2)).toBeFocused();
   // The copy is focused but not selected; the selection stays on its source.
@@ -104,7 +105,7 @@ for (const viewport of [
     const bounds = await tile.boundingBox();
     if (!bounds) throw new Error("Missing tile");
     const actions = tile.locator(".page-action-buttons button");
-    await expect(actions).toHaveCount(3);
+    await expect(actions).toHaveCount(2);
     const boxes = [];
     for (const action of await actions.all()) {
       const box = await action.boundingBox();
@@ -133,7 +134,7 @@ for (const viewport of [
         expect(overlapX > 0.01 && overlapY > 0.01).toBe(false);
       }
     }
-    const duplicate = tile.getByTestId("editor-page-duplicate-button");
+    const duplicate = tile.getByTestId("editor-page-actions");
     await duplicate.focus();
     expect(["rgba(0, 0, 0, 0)", "transparent"]).not.toContain(
       await duplicate.evaluate((element) => getComputedStyle(element).outlineColor)
@@ -160,6 +161,7 @@ for (const viewport of [
     // A mouse drag may move focus; keyboard activation starts with explicit focus.
     await duplicate.focus();
     await page.keyboard.press("Space");
+    await page.getByTestId("editor-page-duplicate-button").press("Enter");
     await expect(tiles).toHaveCount(4);
     await expect(tiles.nth(1)).toBeFocused();
     await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "false");
@@ -319,10 +321,11 @@ for (const viewport of [
         "true"
       );
       await page.keyboard.press("Escape");
-      const restore = movedPage.getByTestId("editor-page-delete-button");
+      await movedPage.getByTestId("editor-page-actions").click();
+      const restore = page.getByTestId("editor-page-delete-button");
       await expect(restore).toHaveAccessibleName("Restore page 2");
       await restore.click();
-      await expect(restore).toHaveAccessibleName("Mark page 2 for deletion");
+      await expect(tiles.nth(1)).toHaveAttribute("data-marked-for-deletion", "false");
       await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
       const extracted = await savePDF(page, () =>
         clickSelectionAction(page, "editor-extract-button")
@@ -401,18 +404,18 @@ test("touch taps release transient styles while selected states remain visible",
   );
   await rotate.tap();
   await expect(rotate).toHaveCSS("background-color", rotateRestingBackground);
-  const removeRestingBackground = await remove.evaluate(
-    (element) => getComputedStyle(element).backgroundColor
-  );
+  const actions = page.getByTestId("editor-page-actions").first();
+  await actions.tap();
   await remove.tap();
-  await expect(remove).not.toHaveCSS("background-color", removeRestingBackground);
+  await actions.tap();
   await expect(remove).toHaveAccessibleName("Restore page 1");
   await remove.tap();
-  await expect(remove).toHaveCSS("background-color", removeRestingBackground);
-  const duplicate = page.getByTestId("editor-page-duplicate-button").first();
-  const duplicateRestingBackground = await duplicate.evaluate(
-    (element) => getComputedStyle(element).backgroundColor
+  await expect(page.getByTestId("editor-page-tile").first()).toHaveAttribute(
+    "data-marked-for-deletion",
+    "false"
   );
+  await actions.tap();
+  const duplicate = page.getByTestId("editor-page-duplicate-button");
   await duplicate.tap();
   await expect(page.getByTestId("editor-page-tile")).toHaveCount(4);
   await expect(page.getByTestId("editor-page-tile").nth(1)).toBeFocused();
@@ -420,7 +423,7 @@ test("touch taps release transient styles while selected states remain visible",
     "aria-pressed",
     "false"
   );
-  await expect(duplicate).toHaveCSS("background-color", duplicateRestingBackground);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const options = page.getByTestId("editor-download-menu-button");
   const optionsRestingBackground = await options.evaluate(
     (element) => getComputedStyle(element).backgroundColor

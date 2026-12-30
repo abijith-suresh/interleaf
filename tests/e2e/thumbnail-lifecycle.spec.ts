@@ -147,6 +147,10 @@ for (const viewport of [
     await expect(page.getByTestId("editor-viewer-title")).toHaveText("Page 16");
     await page.getByTestId("editor-pages-view-button").click();
     await expect(viewer).toHaveCount(0);
+    // Returning reveals the active page. Offscreen thumbnails remain lazy until revisited.
+    await expect(frames.nth(15)).toBeInViewport();
+    await expect(frames.nth(15)).toHaveAttribute("data-render-state", "ready");
+    await first.scrollIntoViewIfNeeded();
     await expect(first).toHaveAttribute("data-render-state", "ready");
     expect(errors).toEqual([]);
   });

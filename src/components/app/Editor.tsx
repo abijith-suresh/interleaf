@@ -93,8 +93,8 @@ interface LoadedWorkspaceFile {
 
 const deletionActionCopy: Record<DeletionAction, { label: string; ariaLabel: string }> = {
   mark: {
-    label: "Mark for deletion",
-    ariaLabel: "Mark for deletion",
+    label: "Exclude from download",
+    ariaLabel: "Exclude from download",
   },
   restore: {
     label: "Restore",
@@ -1158,11 +1158,13 @@ export default function Editor() {
 
     if (!pages[index]) return;
     const markedForDeletion = pages[index].markedForDeletion;
-    organize(markedForDeletion ? "restore" : "mark for deletion", () =>
+    organize(markedForDeletion ? "restore" : "exclude from download", () =>
       setPages(index, "markedForDeletion", !markedForDeletion)
     );
     setStatusMessage(
-      markedForDeletion ? `Restored page ${index + 1}.` : `Marked page ${index + 1} for deletion.`
+      markedForDeletion
+        ? `Restored page ${index + 1}.`
+        : `Excluded page ${index + 1} from download.`
     );
   }
 
@@ -1229,11 +1231,11 @@ export default function Editor() {
     const index = documentPageIndex(pageId);
     if (index < 0) return;
     const marked = pages[index].markedForDeletion;
-    organize(marked ? "restore" : "mark for deletion", () =>
+    organize(marked ? "restore" : "exclude from download", () =>
       setPages(index, "markedForDeletion", !marked)
     );
     setStatusMessage(
-      marked ? `Restored page ${index + 1}.` : `Marked page ${index + 1} for deletion.`
+      marked ? `Restored page ${index + 1}.` : `Excluded page ${index + 1} from download.`
     );
   }
 
@@ -1244,15 +1246,15 @@ export default function Editor() {
     const action = selectedDeletionAction();
     const markForDeletion = action === "mark";
 
-    organize(markForDeletion ? "mark for deletion" : "restore", () => {
+    organize(markForDeletion ? "exclude from download" : "restore", () => {
       for (const index of selectedIndices()) {
         setPages(index, "markedForDeletion", markForDeletion);
       }
     });
     setStatusMessage(
-      `${markForDeletion ? "Marked" : "Restored"} ${selectedIndices().size} selected page${
+      `${markForDeletion ? "Excluded" : "Restored"} ${selectedIndices().size} selected page${
         selectedIndices().size === 1 ? "" : "s"
-      }${markForDeletion ? " for deletion" : ""}.`
+      }${markForDeletion ? " from download" : ""}.`
     );
   }
 
@@ -1856,6 +1858,12 @@ export default function Editor() {
                     selectedIndices={selectedIndices()}
                     dragSourceIndex={dragSourceIndex()}
                     dragOverTarget={dragOverTarget()}
+                    activePageId={activePageId()}
+                    onPageOpen={(index) => {
+                      setActivePageId(pages[index].id);
+                      changeWorkspaceView("document");
+                    }}
+                    onPageMove={movePage}
                     onPageClick={handlePageClick}
                     onClearSelection={clearSelection}
                     onPageKeyDown={handlePageKeyDown}
