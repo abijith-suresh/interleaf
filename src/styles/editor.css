@@ -1595,6 +1595,7 @@ body:has([data-page="editor"]) {
 }
 
 .editor-selection-action {
+  min-width: 2.75rem;
   padding-inline: 0.75rem;
 }
 
