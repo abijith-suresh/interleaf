@@ -274,7 +274,8 @@ export default function EditorAdditionsEditor(props: Props) {
           draftPanel.getBoundingClientRect().top,
           props.stage.getBoundingClientRect().bottom
         );
-      if (target.getBoundingClientRect().bottom + 12 <= limit()) return;
+      // Fractional font metrics can leave a subpixel difference in the safety margin.
+      if (target.getBoundingClientRect().bottom + 12 - limit() < 1) return;
       props.sheetSpace.style.height = `${draftPanel.offsetHeight}px`;
       const overlap = target.getBoundingClientRect().bottom + 12 - limit();
       if (overlap > 0) props.stage.scrollTop += overlap;
