@@ -144,7 +144,7 @@ export default function EditorToolbar(props: Props) {
             disabled={props.busy || props.pageCount === 0}
             icon="files"
           >
-            <span class="editor-toolbar-label">Files</span>
+            <span class="editor-toolbar-label">{props.filesLabel}</span>
           </EditorButton>
           <a
             href={props.base}

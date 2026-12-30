@@ -143,3 +143,32 @@ test("Extract names the PDF after its first exported source", async ({ page }) =
   await page.getByTestId("editor-extract-button").click();
   expect((await pending).suggestedFilename()).toBe("appendix-edited.pdf");
 });
+
+test("dropping files over a page appends them and keeps skipped files in Files", async ({
+  page,
+}) => {
+  await page.goto("/app");
+  await page.getByTestId("editor-upload-input").setInputFiles(await source("original.pdf", 2));
+  const tiles = page.getByTestId("editor-page-tile");
+  await expect(tiles).toHaveCount(2);
+  const dataTransfer = await page.evaluateHandle(
+    (bytes) => {
+      const data = new DataTransfer();
+      data.items.add(new File([new Uint8Array(bytes)], "more.pdf", { type: "application/pdf" }));
+      data.items.add(new File(["bad"], "bad.pdf", { type: "application/pdf" }));
+      return data;
+    },
+    Array.from((await source("more.pdf", 3)).buffer)
+  );
+  await tiles.first().dispatchEvent("drop", { dataTransfer });
+  await expect(tiles).toHaveCount(5);
+  await page.getByTestId("editor-toast-dismiss").click();
+  await page.getByTestId("editor-files-button").click();
+  const skipped = page.getByRole("region", { name: "Files that could not open" });
+  await expect(skipped).toContainText("bad.pdf");
+  await skipped.getByRole("button", { name: "Dismiss" }).click();
+  await expect(skipped).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByTestId("editor-undo-button").click();
+  await expect(tiles).toHaveCount(2);
+});

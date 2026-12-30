@@ -157,6 +157,7 @@ export default function Editor() {
   const [activePageId, setActivePageId] = createSignal<string | null>(null);
   const [draftOpen, setDraftOpen] = createSignal(false);
   const [operation, setOperation] = createSignal<EditorOperation>("idle");
+  const [skippedFiles, setSkippedFiles] = createSignal<string[]>([]);
   const [filesNotice, setFilesNotice] = createSignal("");
   const [statusMessage, setStatusMessage] = createSignal("Your files never leave your device.");
   const [toasts, setToasts] = createSignal<Toast[]>([]);
@@ -540,6 +541,9 @@ export default function Editor() {
         editorRoot.querySelector<HTMLButtonElement>(`[data-view="${workspaceView()}"]`)?.focus();
       }
     };
+    // Files take precedence over a tile's internal reorder handler.
+    editorRoot.addEventListener("dragover", acceptWorkspaceDrop, true);
+    editorRoot.addEventListener("drop", acceptWorkspaceDrop, true);
     document.addEventListener("keydown", handleHistoryKeyDown);
     document.addEventListener("keydown", handleSelectionEscape);
     document.addEventListener("focusin", rememberFocus);
@@ -548,6 +552,8 @@ export default function Editor() {
     // including pages that undo could still bring back.
     onCleanup(guardLeave(() => !disposed && (pages.length > 0 || history().undo.length > 0)));
     onCleanup(() => {
+      editorRoot.removeEventListener("dragover", acceptWorkspaceDrop, true);
+      editorRoot.removeEventListener("drop", acceptWorkspaceDrop, true);
       document.removeEventListener("keydown", handleHistoryKeyDown);
       document.removeEventListener("keydown", handleSelectionEscape);
       document.removeEventListener("focusin", rememberFocus);
@@ -812,6 +818,7 @@ export default function Editor() {
             commitWorkspaceFiles(loadedFiles, phase() === "upload");
             committed = true;
             if (outcome) {
+              setSkippedFiles((previous) => [...previous, ...skipped.map(describeSkippedFile)]);
               dispatchToast(outcome, "error");
               setStatusMessage(outcome);
             } else {
@@ -846,6 +853,17 @@ export default function Editor() {
   function changeFilePickerOpen(open: boolean): void {
     setFilePickerOpen(open);
     if (open) window.addEventListener("focus", () => setFilePickerOpen(false), { once: true });
+  }
+
+  function acceptWorkspaceDrop(event: DragEvent) {
+    if (phase() !== "edit" || !pages.length || !event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const blocked = isBusy() || filePickerOpen() || document.querySelector("dialog[open]");
+    event.dataTransfer.dropEffect = blocked ? "none" : "copy";
+    if (blocked || event.type !== "drop") return;
+    const files = Array.from(event.dataTransfer.files);
+    if (files.length) afterDraft(() => loadFilesIntoWorkspace(files, "add"));
   }
 
   function requestAddFiles(): void {
@@ -1859,6 +1877,10 @@ export default function Editor() {
               busy={isBusy()}
               files={workspaceFiles()}
               notice={filesNotice()}
+              skipped={skippedFiles()}
+              onDismissSkipped={() => {
+                setSkippedFiles([]);
+              }}
               onClose={closeFilesDialog}
               onSelectFile={handleWorkspaceFileClick}
               onRemoveFile={handleRemoveWorkspaceFile}

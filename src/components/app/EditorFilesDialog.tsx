@@ -1,4 +1,4 @@
-import { createEffect, For } from "solid-js";
+import { createEffect, For, Show } from "solid-js";
 import type { WorkspaceFile } from "../../controllers/editor-workspace";
 import EditorButton from "./ui/EditorButton";
 import EditorIcon from "./ui/EditorIcon";
@@ -9,6 +9,8 @@ interface Props {
   files: WorkspaceFile[];
   /** Announced inside the modal, whose inert surroundings cannot announce changes. */
   notice?: string;
+  skipped: string[];
+  onDismissSkipped: () => void;
   onClose: () => void;
   onSelectFile: (file: File) => void;
   onRemoveFile: (file: File) => void | Promise<void>;
@@ -105,11 +107,31 @@ export default function EditorFilesDialog(props: Props) {
           />
         </header>
 
-        <p class="sr-only" role="status" aria-atomic="true" data-testid="editor-files-notice">
+        <p
+          class="editor-files-notice"
+          role="status"
+          aria-atomic="true"
+          data-testid="editor-files-notice"
+        >
           {props.notice}
         </p>
 
         <div class="editor-files-dialog-body">
+          <Show when={props.skipped.length}>
+            <section class="editor-skipped" aria-label="Files that could not open">
+              <strong>Skipped files</strong>
+              <For each={props.skipped}>{(reason) => <p>{reason}</p>}</For>
+              <p>Check the files, then use Add files to try again.</p>
+              <EditorButton
+                onClick={() => {
+                  props.onDismissSkipped();
+                  closeButton.focus();
+                }}
+              >
+                Dismiss
+              </EditorButton>
+            </section>
+          </Show>
           <ul ref={list} class="editor-file-list" aria-label="Workspace files">
             <For each={props.files}>
               {(workspaceFile, index) => {
@@ -128,7 +150,7 @@ export default function EditorFilesDialog(props: Props) {
                       </span>
                       <span class="editor-file-copy">
                         <strong>{workspaceFile.file.name}</strong>
-                        <span>{formatPageCount(workspaceFile.pageCount)}</span>
+                        <span>Select {formatPageCount(workspaceFile.pageCount)}</span>
                       </span>
                     </button>
                     <EditorButton

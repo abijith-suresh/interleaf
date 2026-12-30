@@ -95,11 +95,13 @@ export default function EditorUploader(props: Props) {
           }}
         />
         <p
+          id="editor-upload-status"
           class="editor-upload-status"
           data-testid="editor-upload-status"
           role="status"
           aria-live="polite"
         >
+          {props.busy ? "" : "PDF, PNG or JPEG · "}
           {props.statusMessage}
         </p>
       </div>
