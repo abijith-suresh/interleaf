@@ -48,7 +48,7 @@ async function ready(page: Page, zoom: number, index = 1) {
           return (
             stage.getAttribute("data-render-state") === "ready" &&
             Number(stage.getAttribute("data-zoom")) === expected.zoom &&
-            document.querySelector("#editor-review-title")?.textContent ===
+            document.querySelector('[data-testid="editor-viewer-title"]')?.textContent ===
               `Page ${expected.index}` &&
             rect.width > 0 &&
             rect.height > 0 &&

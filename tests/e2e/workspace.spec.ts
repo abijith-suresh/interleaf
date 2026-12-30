@@ -82,7 +82,7 @@ test("Download exports the whole document; Extract and Escape act on the selecti
   await expect(
     page.getByRole("navigation", { name: "Document pages" }).getByRole("button")
   ).toHaveCount(3);
-  await expect(page.getByLabel("Document preview")).toContainText("Marked for deletion");
+  await expect(page.getByLabel("Document preview")).toContainText("Excluded");
   await expect(page.getByTestId("editor-selection-title")).toHaveText("2 selected · 1 excluded");
   const whole = await downloadPDF(page);
   expect(whole.getPages().map((p) => p.getWidth())).toEqual([400, 420]);
@@ -290,14 +290,14 @@ for (const width of [1280, 375]) {
     await expect(
       page.getByRole("navigation", { name: "Document pages" }).getByRole("button")
     ).toHaveCount(4);
-    await action("Mark page 3 for deletion");
-    await expect(page.getByLabel("Document preview")).toContainText("Marked for deletion");
+    await action("Exclude page 3 from download");
+    await expect(page.getByLabel("Document preview")).toContainText("Excluded");
     if (await actions.isVisible()) await actions.click();
     await expect(
       page.getByRole("button", { name: "Restore page 3 to export it as PNG" })
     ).toHaveAttribute("aria-disabled", "true");
     await page.keyboard.press("Escape");
-    await action("Mark page 3 for deletion");
+    await action("Restore page 3");
     // With nothing selected, the active page is the PNG target.
     const { bytes: pngBytes } = await captureDownload(page, () => action("Export PNG of page 3"));
     const { unzipSync } = await import("fflate");

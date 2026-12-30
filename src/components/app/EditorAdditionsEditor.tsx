@@ -274,9 +274,12 @@ export default function EditorAdditionsEditor(props: Props) {
           draftPanel.getBoundingClientRect().top,
           props.stage.getBoundingClientRect().bottom
         );
-      if (target.getBoundingClientRect().bottom + 12 <= limit()) return;
+      // The compact landscape sheet leaves only a few pixels below a centered draft.
+      const clearance = props.stage.clientHeight < 260 ? 4 : 12;
+      // Fractional font metrics can leave a subpixel difference in the safety margin.
+      if (target.getBoundingClientRect().bottom + clearance - limit() < 1) return;
       props.sheetSpace.style.height = `${draftPanel.offsetHeight}px`;
-      const overlap = target.getBoundingClientRect().bottom + 12 - limit();
+      const overlap = target.getBoundingClientRect().bottom + clearance - limit();
       if (overlap > 0) props.stage.scrollTop += overlap;
     });
   }
