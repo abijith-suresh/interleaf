@@ -679,7 +679,7 @@ export default function Editor() {
         setPages(nextPages);
         setSelectedIndices(new Set<number>());
         setActivePageId(nextPages[0]?.id ?? null);
-        setWorkspaceView("pages");
+        setWorkspaceView(nextPages.length === 1 ? "document" : "pages");
         setPhase("edit");
       });
       return;
@@ -1735,7 +1735,7 @@ export default function Editor() {
               onExportImages={() => afterDraft(handleExportImages)}
               onCompress={() => afterDraft(handleCompress)}
             />
-            <Show when={selectedIndices().size > 0}>
+            <Show when={workspaceView() === "pages" && selectedIndices().size > 0}>
               <EditorSelectionBar
                 busy={isBusy()}
                 busyLabel={statusMessage()}

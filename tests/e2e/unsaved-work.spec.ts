@@ -235,9 +235,6 @@ test("selection and page actions save drafts and block invalid drafts", async ({
     page.getByTestId("editor-document-duplicate-button"),
     page.getByTestId("editor-document-delete-button"),
     page.getByTestId("editor-document-export-image-button"),
-    page.getByTestId("editor-rotate-button"),
-    page.getByTestId("editor-duplicate-selected-button"),
-    page.getByTestId("editor-delete-button"),
     page.getByTestId("editor-extract-button"),
     page.getByTestId("editor-export-selected-images-button"),
   ]) {
@@ -248,7 +245,7 @@ test("selection and page actions save drafts and block invalid drafts", async ({
     await expect(input).toBeFocused();
   }
   await input.fill("Saved before marking");
-  await page.getByTestId("editor-delete-button").click();
+  await page.getByTestId("editor-document-delete-button").click();
   await expect(input).toHaveCount(0);
   await expect(page.getByTestId("editor-page-count")).toHaveText("1 included · 1 excluded");
   await page.getByTestId("editor-undo-button").click();

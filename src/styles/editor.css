@@ -643,6 +643,21 @@ body:has([data-page="editor"]) {
   transition-duration: 200ms;
 }
 
+.editor-selected-badge {
+  position: absolute;
+  bottom: calc(100% - 0.625rem);
+  right: 0;
+  padding-inline: 0.3125rem;
+  min-width: 1.125rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-mark);
+  color: var(--color-fg);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 .editor-view-nav .editor-button .editor-icon {
   color: currentColor;
 }

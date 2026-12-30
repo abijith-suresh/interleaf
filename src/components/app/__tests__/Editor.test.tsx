@@ -526,7 +526,7 @@ describe("Editor", () => {
     fireEvent.click(screen.getByTestId("editor-document-view-button"));
     for (let step = 0; step < 6; step++) fireEvent.click(screen.getByTestId("editor-undo-button"));
     expect(screen.getByTestId("editor-viewer-title")).toHaveTextContent("Page 2");
-    expect(screen.getByTestId("editor-selection-title")).toHaveTextContent("1 selected");
+    expect(screen.getByTestId("editor-selected-badge")).toHaveTextContent("1");
     expect(screen.queryByTestId("editor-page-grid")).not.toBeInTheDocument();
     const restored = await state();
     expect(restored.pages).toEqual(original.pages);
@@ -859,9 +859,7 @@ describe("Editor", () => {
     fireEvent.click(screen.getByTestId("editor-undo-button"));
     expect(screen.getByTestId("editor-viewer-title")).toHaveTextContent("Page 2");
     expect(screen.getByLabelText("Document preview")).toHaveTextContent("Excluded");
-    expect(screen.getByTestId("editor-selection-title")).toHaveTextContent(
-      "1 selected · 1 excluded"
-    );
+    expect(screen.getByTestId("editor-selected-badge")).toHaveTextContent("1");
     await openDownloadMenu();
     expect(screen.getByTestId("editor-extract-button")).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByTestId("editor-redo-button"));
@@ -891,7 +889,10 @@ describe("Editor", () => {
 
   it("undoes and redoes exactly the latest 32 duplications after 33 copies", async () => {
     pdfServiceMocks.loadPDF.mockReturnValue(Effect.succeed(1));
-    await openPDF();
+    render(() => <Editor />);
+    selectFile("upload", makeFile());
+    expect(await screen.findByTestId("editor-viewer-title")).toHaveTextContent("Page 1");
+    fireEvent.click(screen.getByTestId("editor-pages-view-button"));
     const pageTiles = () => screen.getAllByTestId("editor-page-tile");
     const undo = screen.getByTestId("editor-undo-button");
     const redo = screen.getByTestId("editor-redo-button");
@@ -1990,7 +1991,7 @@ describe("Editor", () => {
     fireEvent.click(screen.getByTestId("editor-document-view-button"));
     // A selection never narrows the Document view.
     expect(screen.getAllByRole("button", { name: /^View page \d/ })).toHaveLength(3);
-    expect(screen.getByRole("toolbar", { name: "Selected pages" })).toHaveTextContent("1 selected");
+    expect(screen.queryByRole("toolbar", { name: "Selected pages" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Rotate page 2 90 degrees" }));
     fireEvent.click(screen.getByRole("button", { name: "Exclude page 2 from download" }));
     expect(screen.getByRole("button", { name: "Restore page 2" })).toBeInTheDocument();
@@ -1999,7 +2000,7 @@ describe("Editor", () => {
     expect(screen.getByTestId("editor-viewer-title")).toHaveTextContent("Page 3");
     expect(screen.getAllByRole("button", { name: /^View page \d/ })).toHaveLength(4);
     // The selected original keeps its selection; the copy is not selected.
-    expect(screen.getByTestId("editor-selection-title")).toHaveTextContent("1 selected");
+    expect(screen.getByTestId("editor-selected-badge")).toHaveTextContent("1");
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(screen.queryByTestId("editor-selection-bar")).not.toBeInTheDocument();
     await exportCurrent();

@@ -89,12 +89,22 @@ export default function EditorToolbar(props: Props) {
             data-testid="editor-pages-view-button"
             data-view="pages"
             aria-label="Pages"
+            aria-description={props.selectedCount ? `${props.selectedCount} selected` : undefined}
             aria-pressed={props.view === "pages"}
             aria-controls="editor-workspace-content"
             onClick={() => props.onViewChange("pages")}
             icon="pages"
           >
             <span class="editor-view-label">Pages</span>
+            <Show when={props.view === "document" && props.selectedCount > 0}>
+              <span
+                class="editor-selected-badge"
+                data-testid="editor-selected-badge"
+                aria-hidden="true"
+              >
+                {props.selectedCount}
+              </span>
+            </Show>
           </EditorButton>
           <EditorButton
             data-testid="editor-document-view-button"
