@@ -29,6 +29,7 @@ function makeProps(overrides: Partial<Parameters<typeof EditorToolbar>[0]> = {})
     onUndo: vi.fn(),
     onRedo: vi.fn(),
     onDownload: vi.fn(),
+    onRestoreAll: vi.fn(),
     onExportImages: vi.fn(),
     onCompress: vi.fn(),
     ...overrides,
@@ -84,30 +85,21 @@ describe("EditorToolbar", () => {
     }
   });
 
-  it("explains unavailable outputs and ignores clicks on them", async () => {
-    const reason = "No pages to compress";
-    const props = makeProps({
-      exportableCount: 0,
-      compressionAvailable: false,
-      compressionDisabledReason: reason,
-    });
-    render(() => <EditorToolbar {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "Download options" }));
-    const download = screen.getByRole("menuitem", { name: "Download PDF. No pages to export." });
-    const images = screen.getByRole("menuitem", {
-      name: "Export PNG. No pages to export.",
-    });
-    const compression = screen.getByRole("menuitem", { name: `Compress PDF. ${reason}.` });
-    for (const item of [download, images, compression]) {
-      expect(item).toHaveAttribute("aria-disabled", "true");
-      fireEvent.click(item);
+  it.each([0, 3])(
+    "offers one recovery action when no pages can be downloaded (%i pages)",
+    async (pageCount) => {
+      const props = makeProps({ pageCount, exportableCount: 0, compressionAvailable: false });
+      render(() => <EditorToolbar {...props} />);
+      fireEvent.click(screen.getByRole("button", { name: "Download options" }));
+      expect(screen.getByRole("menu")).toHaveTextContent("No pages to download");
+      const recovery = screen.getByRole("menuitem");
+      expect(recovery).toHaveAccessibleName(pageCount ? "Restore all pages" : "Add files");
+      await waitFor(() => expect(recovery).toHaveFocus());
+      fireEvent.click(recovery);
+      expect(pageCount ? props.onRestoreAll : props.onAddFiles).toHaveBeenCalledOnce();
+      expect(props.onDownload).not.toHaveBeenCalled();
     }
-    expect(compression).toHaveTextContent(reason);
-    await waitFor(() => expect(download).toHaveFocus());
-    expect(props.onDownload).not.toHaveBeenCalled();
-    expect(props.onExportImages).not.toHaveBeenCalled();
-    expect(props.onCompress).not.toHaveBeenCalled();
-  });
+  );
 
   it("supports arrow, Home, End, Escape, and Tab keys in the Download menu", async () => {
     visibleLayout();

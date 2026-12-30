@@ -9,11 +9,13 @@ Use it at [interleaf.cc](https://www.interleaf.cc).
 ## Features
 
 - Combine PDFs and PNG or JPEG images into one document
-- Reorder, rotate, duplicate and delete pages
+- Reorder, rotate, duplicate or exclude pages from a download
 - Add text and checkmarks, and fill simple form fields
 - Extract pages to a new PDF or export them as PNG images
 - Compress a PDF
 - Open password-protected PDFs
+
+Excluding pages can leave associated form answers in the PDF. Use a dedicated redaction tool to remove sensitive information.
 
 ## Privacy
 

@@ -37,6 +37,7 @@ interface Props {
   onExtract: () => void;
   onExportSelectedImages: () => void;
   onDownload: () => void;
+  onRestoreAll: () => void;
   onExportImages: () => void;
   onCompress: () => void;
 }
@@ -55,10 +56,7 @@ export default function EditorToolbar(props: Props) {
         ? `${props.selectedCount} ${props.selectedCount === 1 ? "page" : "pages"}`
         : `${props.selectedActiveCount} included · ${props.selectedCount - props.selectedActiveCount} excluded`;
   const noPages = () => props.exportableCount === 0;
-  const downloadLabel = () => (noPages() ? "Download PDF. No pages to export." : "Download PDF");
-  const imagesLabel = () =>
-    noPages() ? "Export PNG. No pages to export." : "Export PNG as a ZIP archive";
-  const compressionDisabled = () => noPages() || !props.compressionAvailable;
+  const compressionDisabled = () => !props.compressionAvailable;
   const compressionLabel = () =>
     compressionDisabled() ? `Compress PDF. ${props.compressionDisabledReason}.` : "Compress PDF";
 
@@ -191,53 +189,74 @@ export default function EditorToolbar(props: Props) {
           busy={props.busy}
           busyLabel={props.busyLabel}
           ref={props.downloadButtonRef}
-          header={<p class="editor-menu-caption">All included pages · {props.pageCountLabel}</p>}
+          header={
+            <p class="editor-menu-caption">
+              {noPages() ? "No pages to download" : `All included pages · ${props.pageCountLabel}`}
+            </p>
+          }
         >
-          <EditorMenuItem
-            testId="editor-download-button"
-            label="Download PDF"
-            ariaLabel={downloadLabel()}
-            description={`All included pages · ${props.pageCountLabel}`}
-            hint={noPages() ? "Restore pages to download" : undefined}
-            disabled={noPages()}
-            onSelect={props.onDownload}
-          />
-          <EditorMenuItem
-            testId="editor-export-images-button"
-            label="Export PNG"
-            ariaLabel={imagesLabel()}
-            description={`All included pages · ${props.pageCountLabel}`}
-            hint={noPages() ? "Restore pages to download" : "ZIP archive"}
-            disabled={noPages()}
-            onSelect={props.onExportImages}
-          />
-          <Show when={props.selectedCount > 0}>
-            <p class="editor-menu-caption">Selected pages only · {selectionScope()}</p>
+          <Show
+            when={!noPages()}
+            fallback={
+              <EditorMenuItem
+                label={props.pageCount ? "Restore all pages" : "Add files"}
+                ariaLabel={props.pageCount ? "Restore all pages" : "Add files"}
+                disabled={false}
+                onSelect={props.pageCount ? props.onRestoreAll : props.onAddFiles}
+              />
+            }
+          >
             <EditorMenuItem
-              testId="editor-extract-button"
-              label="Selected PDF"
-              ariaLabel={`Selected PDF · ${selectionScope()}`}
-              disabled={!props.selectedActiveCount}
-              onSelect={props.onExtract}
+              testId="editor-download-button"
+              label="Download PDF"
+              ariaLabel="Download PDF"
+              description={`All included pages · ${props.pageCountLabel}`}
+              disabled={false}
+              onSelect={props.onDownload}
             />
             <EditorMenuItem
-              testId="editor-export-selected-images-button"
-              label="Selected PNG"
+              testId="editor-export-images-button"
+              label="Export PNG"
+              ariaLabel="Export PNG as a ZIP archive"
+              description={`All included pages · ${props.pageCountLabel}`}
               hint="ZIP archive"
-              ariaLabel={`Selected PNG · ${selectionScope()} · ZIP archive`}
-              disabled={!props.selectedActiveCount}
-              onSelect={props.onExportSelectedImages}
+              disabled={false}
+              onSelect={props.onExportImages}
             />
+            <Show when={props.selectedCount > 0}>
+              <p class="editor-menu-caption">Selected pages only · {selectionScope()}</p>
+              <EditorMenuItem
+                testId="editor-extract-button"
+                label="Selected PDF"
+                ariaLabel={`Selected PDF · ${selectionScope()}`}
+                disabled={!props.selectedActiveCount}
+                onSelect={props.onExtract}
+              />
+              <EditorMenuItem
+                testId="editor-export-selected-images-button"
+                label="Selected PNG"
+                hint="ZIP archive"
+                ariaLabel={`Selected PNG · ${selectionScope()} · ZIP archive`}
+                disabled={!props.selectedActiveCount}
+                onSelect={props.onExportSelectedImages}
+              />
+            </Show>
+            <p class="editor-menu-caption">Original file</p>
+            <EditorMenuItem
+              testId="editor-compress-button"
+              label="Compress PDF"
+              ariaLabel={compressionLabel()}
+              hint={compressionDisabled() ? props.compressionDisabledReason : undefined}
+              disabled={compressionDisabled()}
+              onSelect={props.onCompress}
+            />
+            <Show when={props.pageCount > props.exportableCount}>
+              <p class="editor-menu-caption">
+                Excluded pages may leave form answers in the PDF. Use a redaction tool for sensitive
+                data.
+              </p>
+            </Show>
           </Show>
-          <p class="editor-menu-caption">Original file</p>
-          <EditorMenuItem
-            testId="editor-compress-button"
-            label="Compress PDF"
-            ariaLabel={compressionLabel()}
-            hint={compressionDisabled() ? props.compressionDisabledReason : undefined}
-            disabled={compressionDisabled()}
-            onSelect={props.onCompress}
-          />
         </EditorMenu>
       </div>
     </div>
