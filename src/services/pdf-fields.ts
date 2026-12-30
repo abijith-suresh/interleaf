@@ -414,7 +414,8 @@ export async function applyFieldAnswers(
     seen.add(answer.fieldRef);
     const field = result.fields.find((field) => field.ref.toString() === answer.fieldRef);
     if (!field || field.reason) throw Error(field?.reason ?? "This field is unavailable.");
-    if (!LATIN.test(answer.value)) throw Error("Use one line of basic Latin text.");
+    if (!LATIN.test(answer.value))
+      throw Error("Use one line of basic Latin text (A–Z, a–z, numbers and US keyboard symbols).");
     if (field.maxLength !== undefined && answer.value.length > field.maxLength)
       throw Error(`Use at most ${field.maxLength} characters.`);
     for (const widget of field.widgets.filter((widget) => pageNumbers.includes(widget.page))) {

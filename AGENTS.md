@@ -34,7 +34,7 @@ The active product supports:
 - including saved text in page previews, thumbnails, PDF downloads, and PNG exports
 - filling supported visible, printable, embedded, unencrypted, single-line PDF text fields in Document view with printable basic Latin answers and Helvetica appearances
 - keeping linked original text widgets on one answer, while duplicated logical pages have independent answers
-- saving and clearing field answers, with session undo and redo, and including them in page previews, thumbnails, PDF downloads, and PNG exports
+- applying valid answers when changing fields, saving and clearing answers, with session undo and redo, and including them in page previews, thumbnails, PDF downloads, and PNG exports
 - enforcing inherited text length limits and rejecting answers that do not fit every linked widget
 - manually adding, selecting, moving, resizing, rotating, and deleting vector checkmarks in Document view for flat or scanned forms
 - undoing and redoing saved checkmark changes, and including saved checkmarks in page previews, thumbnails, PDF downloads, and PNG exports

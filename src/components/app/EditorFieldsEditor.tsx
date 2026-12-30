@@ -40,7 +40,6 @@ export default function EditorFieldsEditor(props: Props) {
   let layer!: HTMLDivElement;
   let panel!: HTMLDivElement;
   let answerRegion!: HTMLSpanElement;
-  const drafts = new Map<string, string>();
   let ownCommit:
     | { pageId: string; file: File; group?: string; rotation: number; answers: string }
     | undefined;
@@ -88,7 +87,6 @@ export default function EditorFieldsEditor(props: Props) {
   }
   function finish() {
     const widget = selected();
-    if (widget) drafts.delete(widget.fieldRef);
     const owned = ownedFocus();
     generation++;
     setSelected(undefined);
@@ -108,13 +106,22 @@ export default function EditorFieldsEditor(props: Props) {
       return;
     }
     setSelected(widget);
-    setAnswer(drafts.get(widget.fieldRef) ?? currentValue(widget));
+    setAnswer(currentValue(widget));
     props.onOpen();
     focusLater(() => input);
   }
+  // Next, Previous, Enter and direct clicks all settle the same draft before leaving.
+  function switchField(next?: TextFieldWidget) {
+    if (saving() || props.disabled) return;
+    const current = selected();
+    if (current && answer() !== currentValue(current)) {
+      void save(true, next);
+    } else if (next) choose(next);
+    else finish();
+  }
   function navigate(offset: number) {
     const next = navigable()[position() + offset];
-    if (next) choose(next);
+    if (next) switchField(next);
   }
   function commitAnswer(): boolean | Promise<boolean> {
     if (pendingSave) return pendingSave;
@@ -133,17 +140,17 @@ export default function EditorFieldsEditor(props: Props) {
     focusLater(() => input);
   }
   /**
-   * Saves the answer, then opens the field `offset` steps away, or closes when there is none.
+   * Saves the answer and opens the requested field, if any.
    * A `leaving` save keeps the user on the answer when it fails.
    */
-  function save(leaving = false, offset = 0): Promise<boolean> {
+  function save(leaving = false, next?: TextFieldWidget): Promise<boolean> {
     if (pendingSave) return pendingSave;
     const widget = selected();
     if (!widget || props.disabled) {
       if (leaving && widget) showFailure("Another task is running. Save when it finishes.");
       return Promise.resolve(false);
     }
-    const request = persist(widget, leaving, offset);
+    const request = persist(widget, leaving, next);
     pendingSave = request;
     void request.finally(() => {
       if (pendingSave === request) pendingSave = undefined;
@@ -153,7 +160,7 @@ export default function EditorFieldsEditor(props: Props) {
   async function persist(
     widget: TextFieldWidget,
     leaving: boolean,
-    offset: number
+    next?: TextFieldWidget
   ): Promise<boolean> {
     const version = generation;
     const pageId = props.page.id;
@@ -197,13 +204,11 @@ export default function EditorFieldsEditor(props: Props) {
       };
       ownCommit = commit;
       props.onChange(pageId, widget.fieldRef, value, widget.value);
-      drafts.delete(widget.fieldRef);
       queueMicrotask(() => {
         if (ownCommit === commit) ownCommit = undefined;
       });
-      const next = offset ? navigable()[position() + offset] : undefined;
       setSaving(false);
-      if (next && restore) {
+      if (next && revision === focusRevision) {
         choose(next);
         return true;
       }
@@ -252,7 +257,6 @@ export default function EditorFieldsEditor(props: Props) {
   });
   createEffect(() => props.onDraftChange?.(Boolean(selected())));
   props.registerCommit?.(commitAnswer);
-  let draftOwner: { pageId: string; file: File; group?: string } | undefined;
   createEffect(() => {
     const pageId = props.page.id,
       file = props.page.sourceFile,
@@ -268,13 +272,7 @@ export default function EditorFieldsEditor(props: Props) {
     ownCommit = undefined;
     // Save already settled the editor, and may have opened the next field.
     if (own) return;
-    // Unsaved answers for other fields belong to this logical page. Keep them
-    // across history changes to the same page; drop them only for another page.
-    const samePage =
-      draftOwner?.pageId === pageId && draftOwner.file === file && draftOwner.group === group;
-    draftOwner = { pageId, file, group };
     untrack(() => {
-      if (!samePage) drafts.clear();
       generation++;
       setSelected(undefined);
       setError("");
@@ -357,17 +355,18 @@ export default function EditorFieldsEditor(props: Props) {
                         if (event.ctrlKey || event.metaKey || event.altKey) return;
                         // Enter saves and moves on. Shift+Enter saves and goes back.
                         event.preventDefault();
-                        void save(false, event.shiftKey ? -1 : 1);
+                        switchField(navigable()[position() + (event.shiftKey ? -1 : 1)]);
                       }}
                       onInput={(event) => {
                         setAnswer(event.currentTarget.value);
-                        drafts.set(widget().fieldRef, event.currentTarget.value);
                         setError("");
                       }}
                       onPaste={(event) => {
                         if (/[^\x20-\x7e]/.test(event.clipboardData?.getData("text/plain") ?? "")) {
                           event.preventDefault();
-                          setError("Use one line of basic Latin text.");
+                          setError(
+                            "Paste one line using A–Z, a–z, numbers and US keyboard symbols."
+                          );
                           focusLater(() => input);
                         }
                       }}
@@ -433,7 +432,7 @@ export default function EditorFieldsEditor(props: Props) {
                   event.stopPropagation();
                   if (props.disabled) return;
                   if (!props.active) props.onActivate();
-                  choose(widget);
+                  switchField(widget);
                 }}
                 onKeyDown={(event) => {
                   event.stopPropagation();
