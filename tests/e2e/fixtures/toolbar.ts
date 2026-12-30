@@ -22,8 +22,13 @@ export async function clickAddFiles(page: Page) {
   await page.getByTestId("editor-add-pdf-button").click();
 }
 
-/** Narrow layouts list Extract, Export PNG, and other selection actions under More. */
+/** Exports share one menu across screen sizes. */
 export async function clickSelectionAction(page: Page, testId: string) {
+  if (testId === "editor-extract-button" || testId === "editor-export-selected-images-button") {
+    await page.getByTestId("editor-download-menu-button").click();
+    await page.getByTestId(testId).click();
+    return;
+  }
   const more = page.getByTestId("editor-selection-more-button");
   if ((await more.isVisible()) && (await more.getAttribute("aria-expanded")) !== "true")
     await more.click();

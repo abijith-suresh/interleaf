@@ -1,8 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import { saveDownload } from "./fixtures/download";
+import { captureDownload, saveDownload } from "./fixtures/download";
 import { blankPdf, encryptedFixture } from "./fixtures/files";
-import { downloadDocument } from "./fixtures/toolbar";
+import { clickSelectionAction, downloadDocument } from "./fixtures/toolbar";
 
 const broken = {
   name: "broken.pdf",
@@ -65,7 +65,9 @@ test("opening a batch unlocks the protected file, skips the broken one, and open
 
   const pending = page.waitForEvent("download");
   await downloadDocument(page);
-  expect((await pending).suggestedFilename()).toBe("protected-edited.pdf");
+  expect((await pending).suggestedFilename()).toBe(
+    `combined-${protectedSource.pageCount + 2}-pages.pdf`
+  );
 });
 
 test("adding files to a workspace skips the broken one and adds the rest", async ({ page }) => {
@@ -84,7 +86,7 @@ test("adding files to a workspace skips the broken one and adds the rest", async
 
   const pending = page.waitForEvent("download");
   await downloadDocument(page);
-  expect((await pending).suggestedFilename()).toBe("report-6p-edited.pdf");
+  expect((await pending).suggestedFilename()).toBe("combined-5-pages.pdf");
 });
 
 test("a batch where every file fails stays on the uploader with the error", async ({ page }) => {
@@ -140,8 +142,29 @@ test("Extract names the PDF after its first exported source", async ({ page }) =
     .setInputFiles([await source("report.pdf", 1), await source("appendix.pdf", 1)]);
   await page.getByTestId("editor-page-tile").nth(1).click();
   const pending = page.waitForEvent("download");
-  await page.getByTestId("editor-extract-button").click();
-  expect((await pending).suggestedFilename()).toBe("appendix-edited.pdf");
+  await clickSelectionAction(page, "editor-extract-button");
+  expect((await pending).suggestedFilename()).toBe("appendix-page-2.pdf");
+});
+
+test("a phone download distinguishes pages 2 and 5 from all nine pages", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 560 });
+  await page.goto("/app");
+  await page.getByTestId("editor-upload-input").setInputFiles(await source("request.pdf", 9));
+  const tiles = page.getByTestId("editor-page-tile");
+  await tiles.nth(1).click();
+  await tiles.nth(4).click();
+  await page.getByTestId("editor-download-menu-button").click();
+  const menu = page.getByTestId("editor-download-menu");
+  await expect(menu.getByText("All included pages · 9 pages")).toBeVisible();
+  await expect(menu.getByText("Selected pages only · 2 pages")).toBeVisible();
+  const selected = await captureDownload(page, () =>
+    page.getByTestId("editor-extract-button").click()
+  );
+  expect(selected.download.suggestedFilename()).toBe("request-pages-2-5.pdf");
+  expect((await PDFDocument.load(selected.bytes)).getPageCount()).toBe(2);
+  const all = await captureDownload(page, () => downloadDocument(page));
+  expect(all.download.suggestedFilename()).toBe("request-edited.pdf");
+  expect((await PDFDocument.load(all.bytes)).getPageCount()).toBe(9);
 });
 
 test("dropping files over a page appends them and keeps skipped files in Files", async ({

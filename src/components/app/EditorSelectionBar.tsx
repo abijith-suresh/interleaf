@@ -17,8 +17,6 @@ interface Props {
   onRotateRight: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
-  onExtract: () => void;
-  onExportImages: () => void;
 }
 
 /** Actions for the selected pages. It is shown only while pages are selected. */
@@ -27,15 +25,7 @@ export default function EditorSelectionBar(props: Props) {
   createRovingToolbar(() => bar);
 
   const plural = () => (props.selectedCount === 1 ? "" : "s");
-  const noExportable = () => props.selectedActiveCount === 0;
   const unavailable = (label: string) => (props.busy ? props.busyLabel : label);
-  const extractLabel = () =>
-    unavailable(noExportable() ? "Restore marked pages to extract them" : "Extract to PDF");
-  const imagesLabel = () =>
-    unavailable(
-      noExportable() ? "Restore marked pages to export them" : "Export PNG as a ZIP archive"
-    );
-
   return (
     <div
       ref={bar}
@@ -49,7 +39,7 @@ export default function EditorSelectionBar(props: Props) {
         <Show when={props.selectedActiveCount !== props.selectedCount}>
           <span class="editor-selection-exportable">
             <span class="editor-selection-separator"> · </span>
-            {props.selectedCount - props.selectedActiveCount} marked
+            {props.selectedCount - props.selectedActiveCount} excluded
           </span>
         </Show>
       </strong>
@@ -120,30 +110,6 @@ export default function EditorSelectionBar(props: Props) {
             onClick={() => !props.busy && props.onDelete()}
           >
             <span class="editor-selection-label">{props.deletionLabel}</span>
-          </EditorButton>
-          <EditorButton
-            data-testid="editor-extract-button"
-            class="editor-selection-action"
-            variant="plain"
-            icon="extract"
-            aria-label={extractLabel()}
-            title={extractLabel()}
-            aria-disabled={props.busy || noExportable()}
-            onClick={() => !props.busy && !noExportable() && props.onExtract()}
-          >
-            <span class="editor-selection-label">Extract to PDF</span>
-          </EditorButton>
-          <EditorButton
-            data-testid="editor-export-selected-images-button"
-            class="editor-selection-action"
-            variant="plain"
-            icon="image"
-            aria-label={imagesLabel()}
-            title={imagesLabel()}
-            aria-disabled={props.busy || noExportable()}
-            onClick={() => !props.busy && !noExportable() && props.onExportImages()}
-          >
-            <span class="editor-selection-label">Export PNG</span>
           </EditorButton>
         </EditorOverflow>
       </div>

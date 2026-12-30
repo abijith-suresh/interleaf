@@ -1,4 +1,4 @@
-import { onCleanup, onMount } from "solid-js";
+import { onCleanup, onMount, Show } from "solid-js";
 import Wordmark from "../shared/Wordmark";
 import EditorHistoryControls from "./EditorHistoryControls";
 import EditorButton from "./ui/EditorButton";
@@ -32,6 +32,10 @@ interface Props {
   onOpenFiles: () => void;
   onUndo: () => void;
   onRedo: () => void;
+  selectedCount: number;
+  selectedActiveCount: number;
+  onExtract: () => void;
+  onExportSelectedImages: () => void;
   onDownload: () => void;
   onExportImages: () => void;
   onCompress: () => void;
@@ -44,6 +48,12 @@ export default function EditorToolbar(props: Props) {
   let toolbar!: HTMLDivElement;
   createRovingToolbar(() => toolbar);
 
+  const selectionScope = () =>
+    props.selectedActiveCount === 0
+      ? "Restore selected pages to download"
+      : props.selectedActiveCount === props.selectedCount
+        ? `${props.selectedCount} ${props.selectedCount === 1 ? "page" : "pages"}`
+        : `${props.selectedActiveCount} included · ${props.selectedCount - props.selectedActiveCount} excluded`;
   const noPages = () => props.exportableCount === 0;
   const downloadLabel = () => (noPages() ? "Download PDF. No pages to export." : "Download PDF");
   const imagesLabel = () =>
@@ -181,13 +191,14 @@ export default function EditorToolbar(props: Props) {
           busy={props.busy}
           busyLabel={props.busyLabel}
           ref={props.downloadButtonRef}
-          header={<p class="editor-menu-caption">{props.pageCountLabel}</p>}
+          header={<p class="editor-menu-caption">All included pages · {props.pageCountLabel}</p>}
         >
           <EditorMenuItem
             testId="editor-download-button"
             label="Download PDF"
             ariaLabel={downloadLabel()}
-            hint={noPages() ? "No pages to export" : undefined}
+            description={`All included pages · ${props.pageCountLabel}`}
+            hint={noPages() ? "Restore pages to download" : undefined}
             disabled={noPages()}
             onSelect={props.onDownload}
           />
@@ -195,10 +206,30 @@ export default function EditorToolbar(props: Props) {
             testId="editor-export-images-button"
             label="Export PNG"
             ariaLabel={imagesLabel()}
-            hint={noPages() ? "No pages to export" : "ZIP archive"}
+            description={`All included pages · ${props.pageCountLabel}`}
+            hint={noPages() ? "Restore pages to download" : "ZIP archive"}
             disabled={noPages()}
             onSelect={props.onExportImages}
           />
+          <Show when={props.selectedCount > 0}>
+            <p class="editor-menu-caption">Selected pages only · {selectionScope()}</p>
+            <EditorMenuItem
+              testId="editor-extract-button"
+              label="Selected PDF"
+              ariaLabel={`Selected PDF · ${selectionScope()}`}
+              disabled={!props.selectedActiveCount}
+              onSelect={props.onExtract}
+            />
+            <EditorMenuItem
+              testId="editor-export-selected-images-button"
+              label="Selected PNG"
+              hint="ZIP archive"
+              ariaLabel={`Selected PNG · ${selectionScope()} · ZIP archive`}
+              disabled={!props.selectedActiveCount}
+              onSelect={props.onExportSelectedImages}
+            />
+          </Show>
+          <p class="editor-menu-caption">Original file</p>
           <EditorMenuItem
             testId="editor-compress-button"
             label="Compress PDF"

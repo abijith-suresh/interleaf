@@ -1698,7 +1698,7 @@ body:has([data-page="editor"]) {
   right: 0;
   z-index: 40;
   width: min(18rem, calc(100vw - 1rem));
-  max-height: min(24rem, calc(100dvh - 5rem));
+  max-height: calc(100dvh - 5rem);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1710,8 +1710,12 @@ body:has([data-page="editor"]) {
   }
 }
 
+.editor-menu-caption:not(:first-child) {
+  border-top: 1px solid var(--color-line);
+  padding-top: 0.625rem;
+}
 .editor-menu-caption {
-  display: none;
+  font-weight: 600;
   margin: 0;
   padding: 0.25rem 0.5rem;
   color: var(--color-fg-muted);
