@@ -83,7 +83,8 @@ test("Download exports the whole document; Extract and Escape act on the selecti
     page.getByRole("navigation", { name: "Document pages" }).getByRole("button")
   ).toHaveCount(3);
   await expect(page.getByLabel("Document preview")).toContainText("Excluded");
-  await expect(page.getByTestId("editor-selection-title")).toHaveText("2 selected · 1 excluded");
+  await expect(bar).toHaveCount(0);
+  await expect(page.getByTestId("editor-selected-badge")).toHaveText("2");
   const whole = await downloadPDF(page);
   expect(whole.getPages().map((p) => p.getWidth())).toEqual([400, 420]);
   const extracted = await extractPDF(page);
@@ -128,7 +129,7 @@ test("remove file while reading remaps selection and replaces only the removed a
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("editor-files-button")).toBeFocused();
   await expect(page.getByTestId("editor-viewer-title")).toHaveText("Page 1");
-  await expect(page.getByTestId("editor-selection-title")).toHaveText("1 selected");
+  await expect(page.getByTestId("editor-selected-badge")).toHaveText("1");
   await expectDocumentReady(page);
   const extracted = await extractPDF(page);
   expect(extracted.getPages().map((p) => p.getWidth())).toEqual([500]);
@@ -314,3 +315,16 @@ for (const width of [1280, 375]) {
     );
   });
 }
+
+test("one page opens in Document and adding files preserves the chosen view", async ({ page }) => {
+  await page.goto("/app");
+  await page.getByTestId("editor-upload-input").setInputFiles(await source("first.pdf", [400]));
+  await expectDocumentReady(page);
+  await expect(page.getByRole("navigation", { name: "Document pages" })).toHaveCount(0);
+  await page
+    .getByTestId("editor-add-pdf-input")
+    .setInputFiles(await source("second.pdf", [450, 500]));
+  await expect(page.getByRole("button", { name: /Page 1 of 3/ })).toBeVisible();
+  await page.getByTestId("editor-pages-view-button").click();
+  await expect(page.getByTestId("editor-page-tile")).toHaveCount(3);
+});

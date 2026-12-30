@@ -100,7 +100,7 @@ test("an R3 PDF with a non-ASCII password exports after unlocking", async ({ pag
   await page.getByLabel("PDF password", { exact: true }).fill("é");
   await page.getByRole("button", { name: "Unlock", exact: true }).click();
   await expect(page.locator(".password-modal")).toHaveCount(0);
-  await expect(page.getByTestId("editor-page-tile")).toHaveCount(1);
+  await expect(page.getByTestId("editor-viewer-title")).toHaveText("Page 1");
 
   const pdf = await download(page, "latin1-password.pdf");
   expect(pdf.isEncrypted).toBe(false);

@@ -60,8 +60,10 @@ test("the editor opens, compresses and exports without CSP violations", async ({
     mimeType: "application/pdf",
     buffer: Buffer.from(await pdf.save({ useObjectStreams: false })),
   });
-  await expect(page.getByTestId("editor-page-tile")).toHaveCount(1);
-  await page.getByTestId("editor-document-view-button").click();
+  await expect(page.getByTestId("editor-document-view-button")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
   await expectDocumentReady(page);
 
   await page.getByTestId("editor-download-menu-button").click();
