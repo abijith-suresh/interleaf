@@ -277,6 +277,7 @@ test("one page needs no filmstrip or page navigation", async ({ page }) => {
   await openDocument(page, await blankPdf("one.pdf", [{ width: 400, height: 600 }]));
   await expect(page.getByRole("navigation", { name: "Document pages" })).toHaveCount(0);
   await expect(page.getByTestId("editor-page-viewer-next")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Fill fields", exact: true })).toHaveCount(0);
 });
 for (const kind of ["text", "checkmark"] as const) {
   test(`move saved ${kind} with two taps and undo`, async ({ browser }) => {

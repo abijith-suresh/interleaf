@@ -720,18 +720,20 @@ export default function EditorAdditionsEditor(props: Props) {
                 >
                   Add checkmark
                 </EditorButton>
-                <EditorButton
-                  icon="fields"
-                  aria-pressed={activeTool() === "fields"}
-                  disabled={!props.ready || saving() || Boolean(draft()) || !props.onFieldChange}
-                  onClick={() => {
-                    cancel();
-                    setMode("fields");
-                    setToolsOpen(false);
-                  }}
-                >
-                  Fill fields
-                </EditorButton>
+                <Show when={props.onFieldChange}>
+                  <EditorButton
+                    icon="fields"
+                    aria-pressed={activeTool() === "fields"}
+                    disabled={!props.ready || saving() || Boolean(draft())}
+                    onClick={() => {
+                      cancel();
+                      setMode("fields");
+                      setToolsOpen(false);
+                    }}
+                  >
+                    Fill fields
+                  </EditorButton>
+                </Show>
               </div>
             </div>
             <div class="editor-context-hint">
