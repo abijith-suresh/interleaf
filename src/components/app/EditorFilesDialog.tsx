@@ -9,6 +9,7 @@ interface Props {
   files: WorkspaceFile[];
   /** Announced inside the modal, whose inert surroundings cannot announce changes. */
   notice?: string;
+  onUndoRemoval?: () => void;
   skipped: string[];
   onDismissSkipped: () => void;
   onClose: () => void;
@@ -107,14 +108,29 @@ export default function EditorFilesDialog(props: Props) {
           />
         </header>
 
-        <p
-          class="editor-files-notice"
-          role="status"
-          aria-atomic="true"
-          data-testid="editor-files-notice"
-        >
-          {props.notice}
-        </p>
+        <div class="editor-files-feedback">
+          <p
+            class="editor-files-notice"
+            role="status"
+            aria-atomic="true"
+            data-testid="editor-files-notice"
+          >
+            {props.notice}
+          </p>
+          <Show when={props.onUndoRemoval}>
+            <EditorButton
+              icon="undo"
+              aria-label="Undo file removal"
+              disabled={props.busy}
+              onClick={() => {
+                closeButton.focus();
+                props.onUndoRemoval?.();
+              }}
+            >
+              Undo
+            </EditorButton>
+          </Show>
+        </div>
 
         <div class="editor-files-dialog-body">
           <Show when={props.skipped.length}>
@@ -141,7 +157,6 @@ export default function EditorFilesDialog(props: Props) {
                       type="button"
                       data-testid="editor-file-item"
                       class="editor-file-item"
-                      aria-label={`Select all ${formatPageCount(workspaceFile.pageCount)} from ${workspaceFile.file.name}`}
                       onClick={() => props.onSelectFile(workspaceFile.file)}
                       disabled={props.busy}
                     >

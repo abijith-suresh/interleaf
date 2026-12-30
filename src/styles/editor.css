@@ -976,6 +976,18 @@ body:has([data-page="editor"]) {
   @apply text-display-3;
 }
 
+.editor-files-feedback {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  background: var(--color-subtle);
+  padding-inline-end: 0.75rem;
+}
+
+.editor-files-feedback button {
+  flex-shrink: 0;
+}
+
 .editor-files-notice {
   margin: 0;
   overflow-wrap: anywhere;

@@ -1024,6 +1024,13 @@ export default function Editor() {
     const firstSelectedIndex = nextSelection.values().next().value as number | undefined;
     if (firstSelectedIndex !== undefined) setActivePageId(pages[firstSelectedIndex]?.id ?? null);
     closeFilesDialog();
+    // A repeated file choice is a navigation request even if its page is still active.
+    queueMicrotask(() => {
+      if (disposed || workspaceView() !== "pages") return;
+      editorRoot
+        .querySelector(`li[data-page-index="${firstSelectedIndex}"]`)
+        ?.scrollIntoView?.({ block: "nearest" });
+    });
     setStatusMessage(`Selected ${formatPageCount(nextSelection.size)} from ${file.name}.`);
   }
 
@@ -1066,7 +1073,7 @@ export default function Editor() {
     setFilesNotice(
       remainingPages.length === 0
         ? ""
-        : `Removed ${removedFileName} and ${formatPageCount(removedPageCount)}. Press Ctrl/Cmd+Z to undo.`
+        : `Removed ${removedFileName} and ${formatPageCount(removedPageCount)}.`
     );
     try {
       await runPDF(
@@ -1892,6 +1899,11 @@ export default function Editor() {
               busy={isBusy()}
               files={workspaceFiles()}
               notice={filesNotice()}
+              onUndoRemoval={
+                filesNotice() && history().undo.at(-1)?.label === "remove file"
+                  ? () => restoreOrganization("undo")
+                  : undefined
+              }
               skipped={skippedFiles()}
               onDismissSkipped={() => {
                 setSkippedFiles([]);
