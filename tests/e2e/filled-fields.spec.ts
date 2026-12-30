@@ -168,7 +168,9 @@ test("logical page duplicates and duplicate-of-duplicate keep independent saved 
   }
   await save("ORIGINAL");
   await page.getByTestId("editor-pages-view-button").click();
+  await page.getByTestId("editor-page-actions").nth(0).click();
   await page.getByRole("button", { name: "Duplicate page 1", exact: true }).click();
+  await page.getByTestId("editor-page-actions").nth(1).click();
   await page.getByRole("button", { name: "Duplicate page 2", exact: true }).click();
   const selectedCopy = page.getByTestId("editor-page-tile").nth(2);
   await selectedCopy.focus();

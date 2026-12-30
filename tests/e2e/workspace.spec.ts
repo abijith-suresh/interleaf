@@ -73,7 +73,8 @@ test("Download exports the whole document; Extract and Escape act on the selecti
   await tiles.nth(2).click();
   await expect(bar).toBeVisible();
   await expect(page.getByTestId("editor-selection-status")).toHaveText("2 pages selected.");
-  await page.getByRole("button", { name: "Mark page 3 for deletion", exact: true }).click();
+  await page.getByTestId("editor-page-actions").nth(2).click();
+  await page.getByRole("button", { name: "Exclude page 3 from download", exact: true }).click();
   await expect(page.getByTestId("editor-page-count")).toHaveText("2 included · 1 excluded");
 
   await page.getByTestId("editor-document-view-button").click();

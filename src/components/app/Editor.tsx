@@ -93,8 +93,8 @@ interface LoadedWorkspaceFile {
 
 const deletionActionCopy: Record<DeletionAction, { label: string; ariaLabel: string }> = {
   mark: {
-    label: "Mark for deletion",
-    ariaLabel: "Mark for deletion",
+    label: "Exclude from download",
+    ariaLabel: "Exclude from download",
   },
   restore: {
     label: "Restore",
@@ -1162,7 +1162,9 @@ export default function Editor() {
       setPages(index, "markedForDeletion", !markedForDeletion)
     );
     setStatusMessage(
-      markedForDeletion ? `Restored page ${index + 1}.` : `Marked page ${index + 1} for deletion.`
+      markedForDeletion
+        ? `Restored page ${index + 1}.`
+        : `Excluded page ${index + 1} from download.`
     );
   }
 
@@ -1233,7 +1235,7 @@ export default function Editor() {
       setPages(index, "markedForDeletion", !marked)
     );
     setStatusMessage(
-      marked ? `Restored page ${index + 1}.` : `Marked page ${index + 1} for deletion.`
+      marked ? `Restored page ${index + 1}.` : `Excluded page ${index + 1} from download.`
     );
   }
 
@@ -1250,9 +1252,9 @@ export default function Editor() {
       }
     });
     setStatusMessage(
-      `${markForDeletion ? "Marked" : "Restored"} ${selectedIndices().size} selected page${
+      `${markForDeletion ? "Excluded" : "Restored"} ${selectedIndices().size} selected page${
         selectedIndices().size === 1 ? "" : "s"
-      }${markForDeletion ? " for deletion" : ""}.`
+      }${markForDeletion ? " from download" : ""}.`
     );
   }
 
@@ -1856,6 +1858,12 @@ export default function Editor() {
                     selectedIndices={selectedIndices()}
                     dragSourceIndex={dragSourceIndex()}
                     dragOverTarget={dragOverTarget()}
+                    activePageId={activePageId()}
+                    onPageOpen={(index) => {
+                      setActivePageId(pages[index].id);
+                      changeWorkspaceView("document");
+                    }}
+                    onPageMove={movePage}
                     onPageClick={handlePageClick}
                     onClearSelection={clearSelection}
                     onPageKeyDown={handlePageKeyDown}

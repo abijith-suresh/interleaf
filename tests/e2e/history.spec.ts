@@ -28,6 +28,7 @@ test("mixed history restores real PDF order, rotations, text, selected PNG pixel
   const pdf = () => download(page, () => downloadDocument(page));
   const original = await inspect(reader, await pdf());
   await page.getByRole("button", { name: "Rotate page 1 90 degrees", exact: true }).click();
+  await page.getByTestId("editor-page-actions").nth(0).click();
   await page.getByRole("button", { name: "Duplicate page 1", exact: true }).click();
   await expect(tiles.nth(1)).toBeFocused();
   await page.keyboard.press("Alt+ArrowRight");
@@ -38,7 +39,8 @@ test("mixed history restores real PDF order, rotations, text, selected PNG pixel
   for (const id of ["editor-rotate-button", "editor-delete-button", "editor-delete-button"]) {
     await page.getByTestId(id).click();
   }
-  await page.getByRole("button", { name: "Mark page 1 for deletion", exact: true }).click();
+  await page.getByTestId("editor-page-actions").nth(0).click();
+  await page.getByRole("button", { name: "Exclude page 1 from download", exact: true }).click();
   await page.getByTestId("editor-document-view-button").click();
   const changed = await inspect(reader, await pdf());
   expect(changed.count).toBe(2);
@@ -221,6 +223,7 @@ test("Document keeps keyboard focus when undo removes the active copy or disable
   await page.goto("/app");
   await page.getByTestId("editor-upload-input").setInputFiles(await source());
   // Copy the last page, so redo leaves the active copy on the last page.
+  await page.getByTestId("editor-page-actions").nth(1).click();
   await page.getByRole("button", { name: "Duplicate page 2", exact: true }).click();
   await page.getByTestId("editor-document-view-button").click();
   const filmstrip = page.getByRole("navigation", { name: "Document pages" });
@@ -261,6 +264,7 @@ test("failed imports preserve history; source commits extend it", async ({ page 
   await expect(page.getByTestId("editor-page-tile")).toHaveCount(4);
   await expect(redo).toHaveAttribute("aria-disabled", "true");
   await expect(undo).toHaveAttribute("aria-label", "Undo add files");
+  await page.getByTestId("editor-page-actions").nth(0).click();
   await page.getByRole("button", { name: "Duplicate page 1", exact: true }).click();
   await openFiles(page);
   await page.getByTestId("editor-file-remove").nth(0).click();
@@ -320,6 +324,7 @@ test("source and page history restores real mixed PDF, PNG and EXIF JPEG output 
     { width: 841.89, height: 595.28 },
     { width: 841.89, height: 595.28 },
   ]);
+  await page.getByTestId("editor-page-actions").nth(4).click();
   await page.getByRole("button", { name: "Duplicate page 5", exact: true }).click();
   await page.getByRole("button", { name: "Rotate page 6 90 degrees", exact: true }).click();
   await tiles.nth(5).focus();
@@ -327,7 +332,8 @@ test("source and page history restores real mixed PDF, PNG and EXIF JPEG output 
   await expect(page.locator('[data-testid="editor-page-tile"][aria-pressed="true"]')).toHaveCount(
     0
   );
-  await page.getByRole("button", { name: "Mark page 1 for deletion", exact: true }).click();
+  await page.getByTestId("editor-page-actions").nth(0).click();
+  await page.getByRole("button", { name: "Exclude page 1 from download", exact: true }).click();
   const changed = await pdf();
   const changedPNG = await png();
   expect(changedPNG.map((p) => [p.hash, p.size, p.ink])).toEqual(

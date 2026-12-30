@@ -83,6 +83,7 @@ test("mixed files, organization, saved text/checkmarks and PDF/PNG downloads sta
   await clickAddFiles(page);
   await (await chooser).setFiles(await filePayload(createJpegFile()));
   await expect(tiles).toHaveCount(4);
+  await page.getByTestId("editor-page-actions").nth(0).click();
   await page.getByRole("button", { name: "Duplicate page 1", exact: true }).click();
   await expect(tiles).toHaveCount(5);
   await expect(tiles.nth(1)).toBeFocused();
@@ -91,7 +92,8 @@ test("mixed files, organization, saved text/checkmarks and PDF/PNG downloads sta
   await page.keyboard.press("Space");
   await expect(tiles.nth(2)).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Rotate page 3 90 degrees", exact: true }).click();
-  await page.getByRole("button", { name: "Mark page 2 for deletion", exact: true }).click();
+  await page.getByTestId("editor-page-actions").nth(1).click();
+  await page.getByRole("button", { name: "Exclude page 2 from download", exact: true }).click();
   await page.getByTestId("editor-undo-button").click();
   await page.getByTestId("editor-redo-button").click();
   await expect(tiles.nth(1)).toHaveAttribute("data-marked-for-deletion", "true");

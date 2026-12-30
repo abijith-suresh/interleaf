@@ -60,12 +60,11 @@ test("the page grid is one tab stop with arrow, Home, End, Space, R and Delete k
   const pass = order.slice(start, next === -1 ? undefined : next);
   expect(pass.filter((name) => /page \d+/i.test(name))).toEqual([
     "Page 1",
-    "Duplicate page 1",
-    "Mark page 1 for deletion",
+    "Actions for page 1",
     "Rotate page 1 90 degrees",
   ]);
   await expect(tiles.first()).toHaveAccessibleDescription(
-    /arrow keys.*Space to select a page, R to rotate it, or Delete to mark it for deletion.*Tab/
+    /arrow keys.*Space to select a page, R to rotate it, or Delete to exclude or restore it.*Tab/
   );
 
   await tiles.first().focus();
@@ -95,7 +94,9 @@ test("the page grid is one tab stop with arrow, Home, End, Space, R and Delete k
 
   // Shift+Tab from outside returns to the last focused page.
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Duplicate page 12", exact: true })).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Actions for page 12", exact: true })
+  ).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(tiles.nth(11)).toBeFocused();
 
@@ -108,20 +109,10 @@ test("the page grid is one tab stop with arrow, Home, End, Space, R and Delete k
   await page.keyboard.press("r");
   await expect(canvas).toHaveCSS("--page-rotation", "90deg");
   await page.keyboard.press("Delete");
-  await expect(
-    tiles
-      .nth(11)
-      .locator("xpath=ancestor::li")
-      .getByRole("button", { name: /^Restore page [0-9]+$/ })
-  ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Restore page 12", exact: true })).toBeVisible();
+  await expect(tiles.nth(11)).toHaveAttribute("data-marked-for-deletion", "true");
+  await expect(tiles.nth(11)).toHaveAccessibleName("Page 12, excluded");
   await page.keyboard.press("Backspace");
-  await expect(
-    tiles
-      .nth(11)
-      .locator("xpath=ancestor::li")
-      .getByRole("button", { name: /^Mark page [0-9]+ for deletion$/ })
-  ).toBeVisible();
+  await expect(tiles.nth(11)).toHaveAttribute("data-marked-for-deletion", "false");
   await expect(tiles.nth(11)).toBeFocused();
 
   // Keyboard reorder still works, and focus follows the moved page.
@@ -171,4 +162,31 @@ test("undo and redo work inside the open Files dialog and keep its list in sync"
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
   await expect(page.getByTestId("editor-files-button")).toBeFocused();
+});
+
+test("open a preview without changing selection, then move by position and undo", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/app");
+  await page.getByTestId("editor-upload-input").setInputFiles(await source("report.pdf", 30));
+  const tiles = page.getByTestId("editor-page-tile");
+  await tiles.nth(1).click();
+  await page.getByTestId("editor-page-open").nth(29).click();
+  await expect(page.getByTestId("editor-viewer-title")).toHaveText("Page 30");
+  await page.getByTestId("editor-pages-view-button").click();
+  await expect(tiles.last()).toBeInViewport();
+  await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(tiles.last()).toHaveAttribute("aria-pressed", "false");
+  await page.getByTestId("editor-page-actions").last().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("report.pdf · Original page 30");
+  await dialog.getByLabel("Move to position").fill("1");
+  await dialog.getByRole("button", { name: "Move page" }).click();
+  await expect(tiles.first()).toBeFocused();
+  await expect(tiles.first()).toHaveAttribute("data-source-page", "30");
+  await expect(tiles.nth(2)).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("editor-undo-button").click();
+  await expect(tiles.last()).toHaveAttribute("data-source-page", "30");
+  await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
 });
