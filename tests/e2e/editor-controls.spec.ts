@@ -433,3 +433,19 @@ test("touch taps release transient styles while selected states remain visible",
   await expect(options).toHaveCSS("transform", "none");
   await context.close();
 });
+
+test("a mixed selection leaves room for actions and clear at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/app");
+  await page.getByTestId("editor-upload-input").setInputFiles(await report());
+  const tiles = page.getByTestId("editor-page-tile");
+  await tiles.first().click();
+  await tiles.nth(1).click();
+  await tiles.first().press("Delete");
+  await expect(page.getByTestId("editor-selection-title")).toContainText("2 selected");
+  await page.getByTestId("editor-selection-more-button").click();
+  await page.getByTestId("editor-rotate-button").click();
+  await expect(tiles.first()).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("editor-clear-selection-button").click();
+  await expect(page.getByTestId("editor-selection-bar")).toHaveCount(0);
+});
