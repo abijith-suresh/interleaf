@@ -2519,11 +2519,14 @@ body:has([data-page="editor"]) {
   }
 }
 
-/* Short landscape screens: the sheet keeps the settings on one compact row
-   so the draft stays visible above it. */
+/* Leave the center of the page clear even when actions wrap on short screens. */
 @media (max-height: 450px) {
+  .editor-text-controls.has-draft .editor-draft-panel {
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+  }
   .editor-draft-panel .editor-text-settings {
-    padding: 0.5rem 0.75rem;
+    padding: 0.25rem 0.75rem;
+    row-gap: 0.25rem;
   }
 
   .editor-draft-panel .editor-text-settings .editor-text-value {
