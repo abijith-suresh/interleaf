@@ -1090,7 +1090,7 @@ describe("Editor", () => {
 
     await waitFor(() =>
       expect(screen.getByTestId("editor-files-notice")).toHaveTextContent(
-        /^Removed first\.pdf and \d+ pages?\. Press Ctrl\/Cmd\+Z to undo\.$/
+        /^Removed first\.pdf and \d+ pages?\.$/
       )
     );
   });

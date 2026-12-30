@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { captureDownload, saveDownload } from "./fixtures/download";
 import { blankPdf, encryptedFixture } from "./fixtures/files";
-import { clickSelectionAction, downloadDocument } from "./fixtures/toolbar";
+import { clickSelectionAction, downloadDocument, openFiles } from "./fixtures/toolbar";
 
 const broken = {
   name: "broken.pdf",
@@ -194,4 +194,32 @@ test("dropping files over a page appends them and keeps skipped files in Files",
   await page.keyboard.press("Escape");
   await page.getByTestId("editor-undo-button").click();
   await expect(tiles).toHaveCount(2);
+});
+
+test("choosing the same source twice reveals it each time and removal has an undo button", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/app");
+  await page
+    .getByTestId("editor-upload-input")
+    .setInputFiles([await source("long.pdf", 199), await source("last.pdf", 1)]);
+  const last = page.getByTestId("editor-page-tile").last();
+  await expect(page.getByTestId("editor-page-tile")).toHaveCount(200);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.locator(".editor-page-scroll").evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect(last).not.toBeInViewport();
+    await openFiles(page);
+    await page.getByRole("button", { name: "last.pdf Select 1 page" }).click();
+    await expect(last).toBeInViewport();
+    await expect(last).toHaveAttribute("aria-pressed", "true");
+  }
+  await openFiles(page);
+  await page.getByTestId("editor-file-remove").last().click();
+  await expect(page.getByTestId("editor-file-item")).toHaveCount(1);
+  await page.getByRole("button", { name: "Undo file removal" }).click();
+  await expect(page.getByTestId("editor-file-item")).toHaveCount(2);
+  await expect(last).toHaveAttribute("aria-pressed", "true");
 });

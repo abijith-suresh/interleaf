@@ -151,7 +151,7 @@ test("undo and redo work inside the open Files dialog and keep its list in sync"
   await expect(tiles).toHaveCount(3);
   await expect(items).toHaveCount(1);
   await expect(page.getByTestId("editor-files-notice")).toHaveText(
-    "Removed first.pdf and 2 pages. Press Ctrl/Cmd+Z to undo."
+    "Removed first.pdf and 2 pages."
   );
   await expect(items.first()).toBeFocused();
 
